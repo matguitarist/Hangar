@@ -1,4 +1,5 @@
 import AppKit
+import AppShellKit
 import FileKit
 import Foundation
 import HangarKit
@@ -247,10 +248,6 @@ final class AppModel {
     /// The app's own language. Changing it takes effect after a restart.
     var language: AppLanguage = AppLanguage.current {
         didSet { if language != oldValue { language.apply() } }
-    }
-
-    var checksForUpdates: Bool = Updater.shared.automaticallyChecks {
-        didSet { if Updater.shared.isAvailable { Updater.shared.automaticallyChecks = checksForUpdates } }
     }
 
     var settingsTab: SettingsTab = SettingsTab(rawValue: UserDefaults.standard.string(forKey: "settings.tab") ?? "") ?? .general {

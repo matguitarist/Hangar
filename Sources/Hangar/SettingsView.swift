@@ -1,4 +1,5 @@
 import AppKit
+import AppShellUpdates
 import SwiftUI
 
 /// The Settings window (Command-Comma). One tab per topic, at most about
@@ -26,7 +27,7 @@ struct SettingsView: View {
             case .general: GeneralSettings()
             case .library: LibrarySettings()
             case .appearance: AppearanceSettings()
-            case .updates: UpdateSettings()
+            case .updates: UpdatesSection()
             }
         }
         .formStyle(.grouped)
@@ -66,22 +67,7 @@ struct GeneralSettings: View {
     var body: some View {
         @Bindable var model = model
         Section("Language") {
-            Picker("Language", selection: $model.language) {
-                Text("System (\(AppLanguage.systemName))").tag(AppLanguage.system)
-                // Every language the app is translated into, each named in itself.
-                ForEach(AppLanguage.available, id: \.self) { language in
-                    Text(verbatim: language.name).tag(language)
-                }
-            }
-            if model.language != AppLanguage.atLaunch {
-                HStack {
-                    Text("The new language applies after a restart.")
-                        .font(.callout)
-                        .foregroundStyle(.secondary)
-                    Spacer()
-                    Button("Restart Now") { AppLanguage.relaunch() }
-                }
-            }
+            LanguagePicker(selection: $model.language)
         }
         Section {
             Toggle("Show Hangar in the menu bar", isOn: $model.showsInMenuBar)
@@ -167,30 +153,3 @@ struct LibrarySettings: View {
     }
 }
 
-/// Settings > Updates: Sparkle's automatic checks.
-struct UpdateSettings: View {
-    @Environment(AppModel.self) private var model
-
-    var body: some View {
-        @Bindable var model = model
-        Section("Automatic Updates") {
-            Toggle(isOn: $model.checksForUpdates) {
-                Text("Check for updates automatically")
-                Text(updatesNote)
-            }
-            .disabled(!Updater.shared.isAvailable)
-            LabeledContent("Version \(Self.version)") {
-                Button("Check Now") { Updater.shared.checkForUpdates() }
-                    .disabled(!Updater.shared.isAvailable)
-            }
-        }
-    }
-
-    static var version: String { Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "?" }
-
-    private var updatesNote: String {
-        guard Updater.shared.isAvailable else { return String(localized: "Updates are off in this build.") }
-        guard let last = Updater.shared.lastCheck else { return String(localized: "Looks once a day for a new version on GitHub.") }
-        return String(localized: "Looks once a day for a new version on GitHub. Last checked \(last.formatted(.relative(presentation: .named))).")
-    }
-}

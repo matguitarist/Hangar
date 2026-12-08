@@ -5,7 +5,8 @@ let package = Package(
     name: "Hangar",
     platforms: [.macOS(.v26)],
     dependencies: [
-        .package(url: "https://github.com/sparkle-project/Sparkle", from: "2.6.0"),
+        // Sparkle updates, the language picker and window behavior, shared by my Mac apps. Brings Sparkle.
+        .package(url: "https://github.com/matguitarist/AppShellKit", from: "0.1.0"),
         // The Log page's viewer, shared by my Mac apps.
         .package(url: "https://github.com/matguitarist/LogKit", from: "0.6.0"),
         // Folder sizes, the library file and its saves, and the Keychain, shared by my apps.
@@ -21,7 +22,7 @@ let package = Package(
                                                  .product(name: "SteamKit", package: "SteamKit")]),
         .executableTarget(
             name: "Hangar",
-            dependencies: ["HangarKit", .product(name: "Sparkle", package: "Sparkle"),
+            dependencies: ["HangarKit", .product(name: "AppShellUpdates", package: "AppShellKit"),
                            .product(name: "LogKitUI", package: "LogKit"), .product(name: "FileKit", package: "FileKit"),
                            .product(name: "AppTestKit", package: "AppTestKit"), .product(name: "SteamKit", package: "SteamKit")],
             // App code runs on the main thread unless you say otherwise.

@@ -1,4 +1,5 @@
 import AppKit
+import AppShellUpdates
 import AppTestKit
 import FileKit
 import LogKit
@@ -38,7 +39,7 @@ struct HangarApp: App {
             // The pages that are always in the sidebar, in its order (Running shows only while a game runs).
             PageCommands(pages: [.allGames, .runners, .health, .storage, .log], title: model.pageTitle) { model.sidebar = $0 }
             StandardCommands(app: "Hangar", repository: "matguitarist/Hangar",
-                             updates: AppUpdates(isAvailable: Updater.shared.isAvailable) { Updater.shared.checkForUpdates() },
+                             updates: AppUpdates(isAvailable: AppUpdater.shared.isAvailable) { AppUpdater.shared.checkForUpdates() },
                              log: .page { model.sidebar = .log })
         }
 
@@ -73,7 +74,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // Started from a terminal, the process is not a foreground app yet.
         NSApp.setActivationPolicy(.regular)
         NSApp.activate()
-        _ = Updater.shared
+        _ = AppUpdater.shared
     }
 
     /// With the menu bar icon, Hangar keeps running when its window closes (S-026).
