@@ -6,15 +6,15 @@ let package = Package(
     platforms: [.macOS(.v26)],
     dependencies: [
         // Sparkle updates, the language picker and window behavior, shared by my Mac apps. Brings Sparkle.
-        .package(url: "https://github.com/matguitarist/AppShellKit", from: "0.2.0"),
+        .package(url: "https://github.com/matguitarist/AppShellKit", from: "0.4.0"),
         // The Log page's viewer, shared by my Mac apps.
-        .package(url: "https://github.com/matguitarist/LogKit", from: "0.6.0"),
+        .package(url: "https://github.com/matguitarist/LogKit", from: "0.7.0"),
         // Folder sizes, the library file and its saves, and the Keychain, shared by my apps.
-        .package(url: "https://github.com/matguitarist/FileKit", from: "0.2.0"),
+        .package(url: "https://github.com/matguitarist/FileKit", from: "0.3.0"),
         // The self-test's and snapshots' plumbing, shared by my Mac apps.
-        .package(url: "https://github.com/matguitarist/AppTestKit", from: "0.2.0"),
+        .package(url: "https://github.com/matguitarist/AppTestKit", from: "0.3.1"),
         // Steam's libraries, games, sign-in and store details, shared by my apps.
-        .package(url: "https://github.com/matguitarist/SteamKit", from: "0.1.0"),
+        .package(url: "https://github.com/matguitarist/SteamKit", from: "0.2.0"),
     ],
     targets: [
         // Rules and data logic with no SwiftUI, so tests run without the app.
