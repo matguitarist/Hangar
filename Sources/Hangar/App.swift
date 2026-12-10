@@ -82,11 +82,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         Store.isOverridden || !(UserDefaults.standard.object(forKey: "menuBar.shown") as? Bool ?? true)
     }
 
-    /// The self-test's result becomes the exit code, after a normal quit.
+    /// Saves before quitting. AppTestKit turns a self-test's result into the exit code by itself.
     func applicationWillTerminate(_ notification: Notification) {
         IntentModel.model?.saveBeforeQuit()
         Store.log.flushFile()
-        SelfTest.exitIfRequested()
     }
 }
 
