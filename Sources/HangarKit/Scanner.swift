@@ -116,28 +116,20 @@ public enum LibraryScanner {
 // MARK: - Steam
 
 public enum SteamScanner {
-    /// Mac Steam: every library in libraryfolders.vdf, then each fully installed game in it, each once.
-    /// Steam's own tools (redistributables, Proton, runtimes) stay out; a library on a drive that
-    /// isn't connected becomes a note, so its games stay in the library.
+    /// Mac Steam: libraryfolders.vdf and every manifest read once (SteamKit's scan), then each fully installed
+    /// game, each once. Steam's own tools (redistributables, Proton, runtimes) stay out; a library on a drive
+    /// that isn't connected becomes a note, so its games stay in the library.
     public static func scan(steamRoot: URL) -> ScanResult {
         var result = ScanResult()
-        var seen = Set<String>()
-        for library in Steam(root: steamRoot).libraries() {
-            guard library.isReachable else {
-                result.notes.append(.libraryMissing(path: library.folder.path))
-                continue
-            }
-            for app in games(in: library) where seen.insert(app.id).inserted {
-                result.games.append(Game(id: "steam:\(app.id)", title: app.name, source: .steam, runner: .native,
-                                         steamID: app.id, path: app.folder.path, processHints: [app.folder.path + "/"]))
-            }
+        let scan = Steam(root: steamRoot).scan()
+        for library in scan.libraries where !library.isReachable {
+            result.notes.append(.libraryMissing(path: library.folder.path))
+        }
+        for app in scan.games {
+            result.games.append(Game(id: "steam:\(app.id)", title: app.name, source: .steam, runner: .native,
+                                     steamID: app.id, path: app.folder.path, processHints: [app.folder.path + "/"]))
         }
         return result
-    }
-
-    /// The fully installed games in one library, Steam's own tools left out.
-    static func games(in library: SteamLibrary) -> [SteamApp] {
-        library.manifests().filter { $0.isFullyInstalled && !$0.isSteamTool }
     }
 }
 
@@ -197,16 +189,12 @@ public enum CrossOverScanner {
     static func steamGames(bottle: URL, name: String) -> [Game] {
         let root = steamFolder(bottle: bottle)
         guard FileManager.default.fileExists(atPath: root.path) else { return [] }
-        var games: [Game] = []
-        var seen = Set<String>()
-        for library in Steam(root: root, mapPath: { macPath($0, bottle: bottle) }).libraries() where library.isReachable {
-            for app in SteamScanner.games(in: library) where seen.insert(app.id).inserted {
-                games.append(Game(id: "bottle:\(name):steam:\(app.id)", title: app.name, source: .crossOver, runner: .crossOver,
-                                  steamID: app.id, path: app.folder.path, exe: steamWindowsFolder + "/steam.exe", bottle: name,
-                                  processHints: ["steamapps\\common\\\(app.installDir)\\", "steamapps/common/\(app.installDir)/"]))
-            }
+        // Every library and manifest read once; each game once, the first library wins.
+        return Steam(root: root, mapPath: { macPath($0, bottle: bottle) }).scan().games.map { app in
+            Game(id: "bottle:\(name):steam:\(app.id)", title: app.name, source: .crossOver, runner: .crossOver,
+                 steamID: app.id, path: app.folder.path, exe: steamWindowsFolder + "/steam.exe", bottle: name,
+                 processHints: ["steamapps\\common\\\(app.installDir)\\", "steamapps/common/\(app.installDir)/"])
         }
-        return games
     }
 
     /// Words in a shortcut's name that mean it isn't a game.
