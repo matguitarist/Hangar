@@ -15,6 +15,8 @@ let package = Package(
         .package(url: "https://github.com/matguitarist/AppTestKit", from: "0.3.1"),
         // Steam's libraries, games, sign-in and store details, shared by my apps.
         .package(url: "https://github.com/matguitarist/SteamKit", from: "0.2.0"),
+        // Controllers, their buttons' names and icons, shared by my apps.
+        .package(url: "https://github.com/matguitarist/ControllerKit", from: "0.3.0"),
     ],
     targets: [
         // Rules and data logic with no SwiftUI, so tests run without the app.
@@ -24,7 +26,8 @@ let package = Package(
             name: "Hangar",
             dependencies: ["HangarKit", .product(name: "AppShellUpdates", package: "AppShellKit"),
                            .product(name: "LogKitUI", package: "LogKit"), .product(name: "FileKit", package: "FileKit"),
-                           .product(name: "AppTestKit", package: "AppTestKit"), .product(name: "SteamKit", package: "SteamKit")],
+                           .product(name: "AppTestKit", package: "AppTestKit"), .product(name: "SteamKit", package: "SteamKit"),
+                           .product(name: "ControllerKitUI", package: "ControllerKit")],
             // App code runs on the main thread unless you say otherwise.
             swiftSettings: [.defaultIsolation(MainActor.self)],
             // Sparkle.framework sits in Contents/Frameworks (build.sh copies it).

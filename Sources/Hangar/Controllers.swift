@@ -1,4 +1,5 @@
 import AppKit
+import ControllerKit
 import GameController
 import HangarKit
 import Observation
@@ -7,10 +8,8 @@ import Observation
 /// Reads the pad 60 times a second only while one is connected and Hangar is the active app.
 @Observable
 final class ControllerCenter {
-    /// The connected pad's name ("DualSense Wireless Controller"), or nil.
-    private(set) var name: String?
-    /// The SF Symbols the pad itself uses for A, B and Y (a cross, a circle and a triangle on a DualSense).
-    private(set) var glyphs: [GamepadEvent: String] = [:]
+    /// The connected pads, for the one in use's name, buttons and battery. Presses are read here, not there.
+    let monitor = ControllerMonitor.forApp(defaults: nil)
     /// "Controller connected", shown for a moment.
     private(set) var justConnected = false
 
@@ -39,18 +38,13 @@ final class ControllerCenter {
 
     private func connected(announce: Bool) {
         guard let pad else {
-            name = nil
-            glyphs = [:]
             timer?.invalidate()
             timer = nil
             return
         }
-        name = pad.controller?.vendorName ?? String(localized: "Controller")
-        glyphs = [.a: pad.buttonA.sfSymbolsName, .b: pad.buttonB.sfSymbolsName, .y: pad.buttonY.sfSymbolsName]
-            .compactMapValues { $0 }
         if announce {
             justConnected = true
-            Store.log.post(.info, "Controller connected: \(name ?? "")", source: "Couch")
+            Store.log.post(.info, "Controller connected: \(pad.controller?.vendorName ?? "")", source: "Couch")
             Task { try? await Task.sleep(for: .seconds(2.5)); justConnected = false }
         }
         if timer == nil {

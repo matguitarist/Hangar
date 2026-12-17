@@ -1,17 +1,24 @@
+import ControllerKit
+import ControllerKitUI
 import HangarKit
 import SwiftUI
 
 /// The bar at the bottom of couch mode: what each button or key does, named in words, not only glyphs.
-/// With a controller connected, its own glyphs (a cross on a DualSense, A on an Xbox pad).
+/// With a controller connected, its own buttons (a cross on a DualSense, A on an Xbox pad) and its battery.
 struct CouchHints: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
         HStack(spacing: Space.xl) {
-            if model.controllers.name != nil {
-                ForEach(controllerHints, id: \.label) { hint in
+            if let controller = model.controllers.monitor.current {
+                HStack(spacing: Space.sm) {
+                    Image(systemName: "dpad").font(.title2)
+                    Text("Move").font(.title3)
+                }
+                .accessibilityElement(children: .combine)
+                ForEach(Self.controller, id: \.label) { hint in
                     HStack(spacing: Space.sm) {
-                        Image(systemName: hint.symbol).font(.title2)
+                        ControllerButtonIcon(hint.button, on: controller.family, height: Space.xl)
                         Text(hint.label).font(.title3)
                     }
                     .accessibilityElement(children: .combine)
@@ -30,19 +37,20 @@ struct CouchHints: View {
                 }
             }
             Spacer()
+            if let battery = model.controllers.monitor.current?.battery {
+                ControllerBatteryView(battery).font(.title3)
+            }
         }
         .foregroundStyle(.secondary)
     }
 
     struct Hint { let key: String; let label: String }
-    struct Glyph { let symbol: String; let label: String }
+    struct PadHint { let button: ControllerButton; let label: String }
 
-    private var controllerHints: [Glyph] {
-        let glyphs = model.controllers.glyphs
-        return [Glyph(symbol: "dpad", label: String(localized: "Move")),
-                Glyph(symbol: glyphs[.a] ?? "a.circle", label: String(localized: "Play")),
-                Glyph(symbol: glyphs[.y] ?? "y.circle", label: String(localized: "Details")),
-                Glyph(symbol: glyphs[.b] ?? "b.circle", label: String(localized: "Back"))]
+    static var controller: [PadHint] {
+        [PadHint(button: .bottom, label: String(localized: "Play")),
+         PadHint(button: .top, label: String(localized: "Details")),
+         PadHint(button: .right, label: String(localized: "Back"))]
     }
 
     static var keyboard: [Hint] {
