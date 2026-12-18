@@ -2,7 +2,7 @@
 
 Tous les jeux de votre Mac dans une seule bibliothèque : les jeux Mac, et les jeux Windows qui s'exécutent dans CrossOver et d'autres lanceurs. Hangar les trouve, les lance, et garde leurs réglages et leurs sauvegardes en sécurité.
 
-Hangar en est à ses débuts : la version 0.1.0 est une fenêtre avec un aperçu et un journal. La suite est dans [docs/STORIES.md](docs/STORIES.md).
+Un mode canapé pour la télé avec une manette, les succès Steam, le temps de jeu par semaine, une page Santé pour ce qui vous attend, une page Stockage pour libérer de l’espace, et l’export de la bibliothèque vers un autre Mac. La suite est dans [docs/STORIES.md](docs/STORIES.md).
 
 **[Télécharger Hangar](https://github.com/matguitarist/Hangar/releases/latest/download/Hangar.dmg)** · macOS 26 ou plus récent, Apple Silicon.
 
