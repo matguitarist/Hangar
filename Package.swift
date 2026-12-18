@@ -16,7 +16,7 @@ let package = Package(
         // Steam's libraries, games, sign-in and store details, shared by my apps.
         .package(url: "https://github.com/matguitarist/SteamKit", from: "0.2.0"),
         // Controllers, their buttons' names and icons, shared by my apps.
-        .package(url: "https://github.com/matguitarist/ControllerKit", from: "0.3.0"),
+        .package(url: "https://github.com/matguitarist/ControllerKit", from: "0.4.0"),
     ],
     targets: [
         // Rules and data logic with no SwiftUI, so tests run without the app.
