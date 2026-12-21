@@ -1,5 +1,6 @@
 import AppKit
 import HangarKit
+import PictureKitUI
 import SwiftUI
 
 /// A game in the grid: its cover, title, and where it comes from.
@@ -98,15 +99,18 @@ struct GameTile: View {
 struct GameCover: View {
     @Environment(AppModel.self) private var model
     let game: Game
-    @State private var image: NSImage?
+    @State private var fetchedURL: URL?
+
+    private var coverURL: URL? {
+        if let custom = game.customCover { return URL(fileURLWithPath: custom) }
+        return fetchedURL
+    }
 
     var body: some View {
         Color.clear
             .aspectRatio(2.0 / 3.0, contentMode: .fit)
             .overlay {
-                if let image {
-                    Image(nsImage: image).resizable().scaledToFill()
-                } else {
+                AsyncPicture(coverURL.map(PictureSource.file), contentMode: .fill) {
                     GeneratedCoverView(game: game)
                 }
             }
@@ -115,26 +119,27 @@ struct GameCover: View {
                 RoundedRectangle(cornerRadius: Radius.control, style: .continuous).strokeBorder(.separator, lineWidth: 1)
             }
             .accessibilityHidden(true)
-            .task(id: "\(game.id)|\(game.customCover ?? "")|\(model.coverGeneration)") { image = await load() }
+            .task(id: "\(game.id)|\(game.customCover ?? "")|\(model.coverGeneration)") {
+                fetchedURL = await resolveURL()
+            }
     }
 
-    private func load() async -> NSImage? {
-        if let custom = game.customCover, let image = NSImage(contentsOfFile: custom) { return image }
-        if let art = game.heroic?.art.flatMap(URL.init(string:)), let file = await model.covers.cover(art: art, id: game.id),
-           let image = NSImage(contentsOf: file) {
-            return image
+    private func resolveURL() async -> URL? {
+        if game.customCover != nil { return nil }
+        if let art = game.heroic?.art.flatMap(URL.init(string:)), let file = await model.covers.cover(art: art, id: game.id) {
+            return file
         }
         guard let id = game.steamID else {
             // A Windows game that isn't on Steam: SteamGridDB by name, with a key.
             // A Mac app keeps its own icon on the generated cover.
-            guard game.isWindows, let file = await model.covers.cover(title: game.title) else { return nil }
-            return NSImage(contentsOf: file)
+            guard game.isWindows else { return nil }
+            return await model.covers.cover(title: game.title)
         }
         guard let file = await model.covers.cover(steamID: id) else {
             model.log.post(.debug, "No Steam cover for \(game.title), the generated one shows", source: "Covers")
             return nil
         }
-        return NSImage(contentsOf: file)
+        return file
     }
 }
 

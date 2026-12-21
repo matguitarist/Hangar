@@ -1,6 +1,7 @@
 import AppKit
 import Foundation
 import HangarKit
+import PictureKitUI
 import SwiftUI
 import UniformTypeIdentifiers
 
@@ -339,14 +340,16 @@ extension AppModel {
 
     // MARK: Covers
 
-    /// Choose Cover…: the image is copied next to the library, so it stays if the original moves.
+    /// Choose Cover…: stored next to the library as a compact HEIC cover, so it stays if the original moves.
     func chooseCover(_ id: String, image: URL) {
         guard let index = library.games.firstIndex(where: { $0.id == id }) else { return }
-        let target = Store.coversFolder.appending(path: "custom-\(UUID().uuidString).\(image.pathExtension.isEmpty ? "png" : image.pathExtension)")
+        let previous = library.games[index].customCover
+        let base = Store.coversFolder.appending(path: "custom-\(UUID().uuidString)")
         do {
-            try FileManager.default.createDirectory(at: Store.coversFolder, withIntermediateDirectories: true)
-            try FileManager.default.copyItem(at: image, to: target)
-            library.games[index].customCover = target.path
+            let stored = try PictureFile.copy(image, to: base, style: .cover, replaced: .trash)
+            library.games[index].customCover = stored.path
+            if let previous { PictureCache.shared.forget(URL(fileURLWithPath: previous)) }
+            PictureCache.shared.forget(stored)
         } catch {
             log.post(.error, "Can't use that image as a cover: \(error.localizedDescription)", source: "Library")
         }
@@ -355,6 +358,9 @@ extension AppModel {
 
     func resetCover(_ id: String) {
         guard let index = library.games.firstIndex(where: { $0.id == id }) else { return }
+        if let previous = library.games[index].customCover {
+            PictureCache.shared.forget(URL(fileURLWithPath: previous))
+        }
         library.games[index].customCover = nil
         syncMenu()
     }

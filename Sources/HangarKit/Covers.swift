@@ -1,4 +1,5 @@
 import Foundation
+import PictureKit
 import SteamKit
 
 /// Cover art, fetched once and kept in a cover folder. Offline, the cache answers; with no
@@ -31,18 +32,28 @@ public actor CoverCache {
         failed.removeAll()
     }
 
-    public func cachedFile(steamID: String) -> URL { folder.appending(path: "steam-\(steamID).jpg") }
+    private func steamBase(_ steamID: String) -> URL { folder.appending(path: "steam-\(steamID)") }
+
+    private func titleBase(_ title: String) -> URL {
+        let name = title.lowercased().map { $0.isLetter || $0.isNumber ? String($0) : "-" }.joined()
+        return folder.appending(path: "grid-\(name)")
+    }
+
+    public func cachedFile(steamID: String) -> URL {
+        let base = steamBase(steamID)
+        return PictureFile.find(base: base) ?? base.appendingPathExtension("heic")
+    }
 
     public func cachedFile(title: String) -> URL {
-        let name = title.lowercased().map { $0.isLetter || $0.isNumber ? String($0) : "-" }.joined()
-        return folder.appending(path: "grid-\(name).jpg")
+        let base = titleBase(title)
+        return PictureFile.find(base: base) ?? base.appendingPathExtension("heic")
     }
 
     /// The cover file for a Steam game, downloading it the first time. Nil when there is none.
     public func cover(steamID: String) async -> URL? {
         let fetch = self.fetch
         let gridKey = self.gridKey
-        return await cached(key: "steam:\(steamID)", file: cachedFile(steamID: steamID)) {
+        return await cached(key: "steam:\(steamID)", base: steamBase(steamID)) {
             if let url = await SteamArt.coverURL(appID: steamID, fetch: fetch) { return url }
             guard let gridKey else { return nil }
             return await SteamGridDB.coverURL(steamID: steamID, apiKey: gridKey, fetch: fetch)
@@ -53,7 +64,7 @@ public actor CoverCache {
     public func cover(title: String) async -> URL? {
         guard let gridKey else { return nil }
         let fetch = self.fetch
-        return await cached(key: "title:\(title)", file: cachedFile(title: title)) {
+        return await cached(key: "title:\(title)", base: titleBase(title)) {
             await SteamGridDB.coverURL(title: title, apiKey: gridKey, fetch: fetch)
         }
     }
@@ -61,20 +72,17 @@ public actor CoverCache {
     /// The cover another launcher shows (Heroic's art), downloaded once.
     public func cover(art: URL, id: String) async -> URL? {
         let name = id.map { $0.isLetter || $0.isNumber ? String($0) : "-" }.joined()
-        return await cached(key: "art:\(id)", file: folder.appending(path: "art-\(name).jpg")) { art }
+        return await cached(key: "art:\(id)", base: folder.appending(path: "art-\(name)")) { art }
     }
 
-    private func cached(key: String, file: URL, find: @escaping @Sendable () async -> URL?) async -> URL? {
-        if FileManager.default.fileExists(atPath: file.path) { return file }
+    private func cached(key: String, base: URL, find: @escaping @Sendable () async -> URL?) async -> URL? {
+        if let existing = PictureFile.find(base: base) { return existing }
         if failed.contains(key) { return nil }
         if let running = inFlight[key] { return await running.value }
         let fetch = self.fetch
-        let folder = self.folder
         let task = Task<URL?, Never> {
-            guard let url = await find(), let data = try? await fetch(URLRequest(url: url, timeoutInterval: 15)),
-                  data.count > 1024 else { return nil }
-            try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-            return (try? data.write(to: file, options: .atomic)) != nil ? file : nil
+            guard let url = await find(), let data = try? await fetch(URLRequest(url: url, timeoutInterval: 15)) else { return nil }
+            return try? PictureFile.store(data, at: base, style: .cover, replaced: .delete)
         }
         inFlight[key] = task
         let result = await task.value

@@ -1,5 +1,7 @@
+import CoreGraphics
 import FileKit
 import Foundation
+import PictureKit
 import SteamKit
 import Testing
 @testable import HangarKit
@@ -137,9 +139,27 @@ actor FakeWeb {
         guard online else { throw URLError(.notConnectedToInternet) }
         let url = request.url!.absoluteString
         if let match = answers.first(where: { url.contains($0.key) }) { return Data(match.value.utf8) }
-        if url.contains(".jpg") || url.contains(".png") { return Data(repeating: 7, count: 4096) }
+        if url.contains(".jpg") || url.contains(".png") { return sampleCoverPNG() }
         throw URLError(.fileDoesNotExist)
     }
+}
+
+/// A real photographic-entropy PNG so HEIC `.cover` compresses it much smaller than PNG.
+private func sampleCoverPNG() -> Data {
+    let (w, h) = (600, 900)
+    let context = CGContext(data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4,
+                            space: CGColorSpace(name: CGColorSpace.sRGB)!,
+                            bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue)!
+    let pixels = context.data!.bindMemory(to: UInt8.self, capacity: w * h * 4)
+    var state: UInt64 = 0x1234_5678_9ABC_DEF0
+    for i in stride(from: 0, to: w * h * 4, by: 4) {
+        state = state &* 6364136223846793005 &+ 1442695040888963407
+        pixels[i] = UInt8((state >> 24) & 255)
+        pixels[i + 1] = UInt8((state >> 32) & 255)
+        pixels[i + 2] = UInt8((state >> 40) & 255)
+        pixels[i + 3] = 255
+    }
+    return Pictures.encode(context.makeImage()!, as: .png)!
 }
 
 let storeAssets = #"{"response":{"store_items":[{"assets":{"asset_url_format":"steam/apps/1546710/${FILENAME}?t=1","library_capsule_2x":"ab12/library_capsule_2x.jpg"}}]}}"#
@@ -149,7 +169,7 @@ let storeAssets = #"{"response":{"store_items":[{"assets":{"asset_url_format":"s
     let web = FakeWeb(["IStoreBrowseService": storeAssets])
     let cache = CoverCache(folder: folder) { try await web.answer($0) }
     let first = await cache.cover(steamID: "1546710")
-    #expect(first == folder.appending(path: "steam-1546710.jpg"))
+    #expect(first == folder.appending(path: "steam-1546710.heic"))
     #expect(await web.count("ab12/library_capsule_2x.jpg") == 1)
     await web.goOffline()
     #expect(await cache.cover(steamID: "1546710") == first)
@@ -180,7 +200,7 @@ let storeAssets = #"{"response":{"store_items":[{"assets":{"asset_url_format":"s
     // No key: nothing by name.
     #expect(await cache.cover(title: "Moonlit Harbor") == nil)
     await cache.setGridKey("  secret ")
-    #expect(await cache.cover(title: "Moonlit Harbor") == folder.appending(path: "grid-moonlit-harbor.jpg"))
+    #expect(await cache.cover(title: "Moonlit Harbor") == folder.appending(path: "grid-moonlit-harbor.heic"))
     let grid = await web.requests.first { $0.url!.absoluteString.contains("grids/game") }
     #expect(grid?.value(forHTTPHeaderField: "Authorization") == "Bearer secret")
     #expect(SteamStore.assets(from: Data(storeAssets.utf8)).cover?.absoluteString
