@@ -2,6 +2,7 @@ import CoreGraphics
 import FileKit
 import Foundation
 import PictureKit
+import ProcessKit
 import SteamKit
 import Testing
 @testable import HangarKit

@@ -1,6 +1,7 @@
 import AppTestKit
 import Foundation
 import HangarKit
+import ProcessKit
 
 extension SelfTest {
     /// M8: the library keeps up.

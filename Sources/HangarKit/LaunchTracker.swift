@@ -1,4 +1,5 @@
 import Foundation
+import ProcessKit
 
 /// A game Hangar started, from the launch until its own process quits.
 public struct LaunchState: Sendable, Equatable {

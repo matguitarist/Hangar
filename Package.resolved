@@ -1,5 +1,5 @@
 {
-  "originHash" : "54622f14d47cdbcd0f5ad3fd1a2929c268de023a3cad570486073495ed6861fe",
+  "originHash" : "dd1dc66552af63ef005477e245f13963f8cfed4390ee62c2dfde0906797c515d",
   "pins" : [
     {
       "identity" : "appshellkit",
@@ -60,8 +60,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/matguitarist/ProcessKit",
       "state" : {
-        "revision" : "2b02ec8881bfa9e9c2adda29c9d6131e970cb16d",
-        "version" : "0.3.0"
+        "revision" : "711622ae1c11a9cc3ff00bdaa682aec99fe8ec51",
+        "version" : "0.4.0"
       }
     },
     {
@@ -78,8 +78,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/matguitarist/SteamKit",
       "state" : {
-        "revision" : "9769aa0b94ad27b0e7eeee883542dbf0fa11d4ad",
-        "version" : "0.2.0"
+        "revision" : "24999ca11e52e5fe9e85fb7cdb7d3a881d959c10",
+        "version" : "0.3.0"
       }
     }
   ],

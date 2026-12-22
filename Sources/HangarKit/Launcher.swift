@@ -1,5 +1,6 @@
 import Darwin
 import Foundation
+import ProcessKit
 import SteamKit
 
 /// How to start a game: a command, and how to find the game's own process afterwards
@@ -145,18 +146,7 @@ public enum LaunchPlanner {
     }
 }
 
-/// A process on this Mac: its executable and arguments.
-public struct RunningProcess: Sendable, Equatable {
-    public var pid: pid_t
-    public var path: String
-    public var arguments: [String]
-
-    public init(pid: pid_t, path: String, arguments: [String]) {
-        self.pid = pid
-        self.path = path
-        self.arguments = arguments
-    }
-
+extension RunningProcess {
     /// True when a hint names this process: its folder for a Mac game, its exe for a Windows game.
     public func matches(_ hints: [String]) -> Bool {
         guard !hints.isEmpty else { return false }
@@ -165,7 +155,7 @@ public struct RunningProcess: Sendable, Equatable {
     }
 }
 
-public enum ProcessList {
+extension ProcessList {
     /// The game's processes among those running, never this app or the launch command itself.
     public static func find(_ hints: [String], in processes: [RunningProcess]) -> [RunningProcess] {
         let me = getpid()
@@ -177,11 +167,6 @@ public enum ProcessList {
     /// A widget, extension or login item inside an app: macOS keeps it running without the game.
     static func isHelper(_ path: String) -> Bool {
         ["/Contents/PlugIns/", "/Contents/XPCServices/", "/Contents/Library/LoginItems/", "/Contents/Extensions/"].contains { path.contains($0) }
-    }
-
-    /// Whether a process still runs. Costs next to nothing, unlike a snapshot.
-    public static func isAlive(_ pid: pid_t) -> Bool {
-        pid > 0 && (kill(pid, 0) == 0 || errno == EPERM)
     }
 
     /// Library games already open without Hangar's help, with their processes (S-049). Stricter than find: a
@@ -202,41 +187,5 @@ public enum ProcessList {
             if owners.count == 1 { found[owners[0].id, default: []].append(process.pid) }
         }
         return found
-    }
-
-    /// This user's processes. Reads each one's arguments with sysctl (KERN_PROCARGS2).
-    @concurrent
-    public static func snapshot() async -> [RunningProcess] {
-        var count = proc_listallpids(nil, 0)
-        guard count > 0 else { return [] }
-        var pids = [pid_t](repeating: 0, count: Int(count) + 64)
-        count = pids.withUnsafeMutableBufferPointer { proc_listallpids($0.baseAddress, Int32($0.count * MemoryLayout<pid_t>.size)) }
-        guard count > 0 else { return [] }
-        return pids.prefix(Int(count)).compactMap { pid in
-            guard pid > 0, let args = arguments(of: pid) else { return nil }
-            return RunningProcess(pid: pid, path: args.path, arguments: args.arguments)
-        }
-    }
-
-    static func arguments(of pid: pid_t) -> (path: String, arguments: [String])? {
-        var mib: [Int32] = [CTL_KERN, KERN_PROCARGS2, pid]
-        var size = 0
-        guard sysctl(&mib, 3, nil, &size, nil, 0) == 0, size > 0 else { return nil }
-        var buffer = [UInt8](repeating: 0, count: size)
-        guard sysctl(&mib, 3, &buffer, &size, nil, 0) == 0, size > MemoryLayout<Int32>.size else { return nil }
-        let argc = buffer.withUnsafeBytes { $0.load(as: Int32.self) }
-        var index = MemoryLayout<Int32>.size
-        func next() -> String? {
-            guard index < size else { return nil }
-            let start = index
-            while index < size, buffer[index] != 0 { index += 1 }
-            let value = String(decoding: buffer[start..<index], as: UTF8.self)
-            while index < size, buffer[index] == 0 { index += 1 }
-            return value
-        }
-        guard let path = next() else { return nil }
-        var arguments: [String] = []
-        for _ in 0..<argc { if let arg = next() { arguments.append(arg) } }
-        return (path, arguments)
     }
 }

@@ -1,6 +1,7 @@
 import AppKit
 import Foundation
 import HangarKit
+import ProcessKit
 import SwiftUI
 
 /// Playing: start a game, follow it until it quits, stop it, and count its playtime.

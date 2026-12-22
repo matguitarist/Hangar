@@ -133,7 +133,7 @@ public enum SteamScanner {
             result.notes.append(.libraryMissing(path: library.folder.path))
             result.unreachable.append(library.folder.path)
         }
-        let plays = SteamPlaytime.read(steam)
+        let plays = steam.playtimes()
         for app in scan.games {
             result.games.append(Game(id: "steam:\(app.id)", title: app.name, source: .steam, runner: .native,
                                      steamID: app.id, path: app.folder.path, processHints: [app.folder.path + "/"]).counted(by: plays))
@@ -175,7 +175,7 @@ public enum CrossOverScanner {
             if FileManager.default.fileExists(atPath: root.path) {
                 let steam = Steam(root: root, mapPath: { macPath($0, bottle: bottle) })
                 let scan = steam.scan()
-                result.games += steamGames(scan, plays: SteamPlaytime.read(steam), bottle: name)
+                result.games += steamGames(scan, plays: steam.playtimes(), bottle: name)
                 result.unreachable += scan.libraries.filter { !$0.isReachable }.map(\.folder.path)
                 if !steam.isSignedIn { result.signedOutBottles.insert(name) }
             }
@@ -204,7 +204,7 @@ public enum CrossOverScanner {
 
     /// Steam games installed in a bottle; they launch through the bottle's Steam.
     /// Each game once, the first library wins.
-    static func steamGames(_ scan: SteamScan, plays: [String: SteamPlay], bottle name: String) -> [Game] {
+    static func steamGames(_ scan: SteamScan, plays: [String: SteamPlaytime], bottle name: String) -> [Game] {
         scan.games.map { app in
             Game(id: "bottle:\(name):steam:\(app.id)", title: app.name, source: .crossOver, runner: .crossOver,
                  steamID: app.id, path: app.folder.path, exe: steamWindowsFolder + "/steam.exe", bottle: name,

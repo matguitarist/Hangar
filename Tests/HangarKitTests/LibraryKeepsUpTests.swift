@@ -1,4 +1,5 @@
 import Foundation
+import ProcessKit
 import SteamKit
 import Testing
 @testable import HangarKit
@@ -11,21 +12,6 @@ import Testing
     // Never played: Steam writes a day in 1970.
     let stardew = try #require(games.first { $0.steamID == "413150" })
     #expect(stardew.totalPlaytime == 0 && stardew.latestPlayed == nil)
-}
-
-@Test func theLastAccountSignedInCountsNotTheOthers() throws {
-    let root = try fixtureRoots().steam
-    func write(_ minutes: Int, account: UInt32) throws {
-        let folder = root.appending(path: "userdata/\(account)/config")
-        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        try #""UserLocalConfigStore" { "Software" { "Valve" { "Steam" { "apps" { "7" { "Playtime" "\#(minutes)" } } } } } }"#
-            .write(to: folder.appending(path: "localconfig.vdf"), atomically: true, encoding: .utf8)
-    }
-    try write(5, account: 11)
-    try write(90, account: 22)
-    #expect(SteamPlaytime.read(Steam(root: root))["7"]?.seconds == 5400.0)
-    try SteamFixture(root: root).signIn(steamID: String(76_561_197_960_265_728 + 11))
-    #expect(SteamPlaytime.read(Steam(root: root))["7"]?.seconds == 300.0)
 }
 
 @Test func hangarsAndSteamsPlaytimeAreNeverAdded() {
