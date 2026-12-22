@@ -774,6 +774,17 @@ Acceptance:
 - Connecting or ejecting a drive scans again. A scan that finds nothing new redraws nothing.
 Status: done
 
+### S-051 How old a verdict is
+As the user, I see when AppleGamingWiki rated a game, so an old "Doesn't run" doesn't stop me from trying it.
+Screens: game-page-old-verdict
+Depends: S-015
+Acceptance:
+- [unit] A verdict's date is when the wiki's page history first shows its rating and notes; later edits elsewhere on the page don't change it. No history: the verdict shows undated.
+- [unit] "Doesn't run" through CrossOver or Wine over two years old may be out of date; other verdicts keep their word.
+- [snap] "May be out of date" with "Rated “Doesn't run” in May 2021", and "Check on CodeWeavers" on the CrossOver line.
+- CodeWeavers' ratings aren't read: the site puts a browser check in front of programs, and Hangar doesn't pretend to be a browser. The link opens its search.
+Status: done
+
 ## Later
 
 - Open a game in MacRunner (needs a URL scheme or CLI from MacRunner).

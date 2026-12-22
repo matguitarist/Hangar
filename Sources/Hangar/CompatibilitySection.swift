@@ -29,7 +29,7 @@ struct CompatibilitySection: View {
                 ForEach(compatibility.entries, id: \.method) { entry in
                     VStack(alignment: .leading, spacing: Space.xs) {
                         LabeledContent(entry.method.title) {
-                            RatingTag(rating: entry.rating)
+                            RatingTag(rating: entry.rating, outdated: entry.mayBeOutdated())
                         }
                         if !entry.notes.isEmpty {
                             Text(entry.notes)
@@ -37,6 +37,18 @@ struct CompatibilitySection: View {
                                 .foregroundStyle(.secondary)
                                 .lineLimit(3)
                                 .help(entry.notes)
+                        }
+                        if entry.since != nil || entry.method == .crossOver {
+                            VStack(alignment: .leading, spacing: Space.xs) {
+                                if let since = entry.since {
+                                    Text(age(of: entry, since: since)).foregroundStyle(.secondary)
+                                }
+                                if entry.method == .crossOver {
+                                    Link("Check on CodeWeavers", destination: GameLinks.codeWeaversSearch(game.title))
+                                        .help("CodeWeavers, who make CrossOver, rate games too.")
+                                }
+                            }
+                            .font(.callout)
                         }
                     }
                 }
@@ -56,6 +68,14 @@ struct CompatibilitySection: View {
             reveal.cancel()
             if !hasNativeVerdict { await model.loadAppStore(game.id) }
         }
+    }
+
+    /// "Rated in May 2021", with the wiki's own verdict when the tag says it may be out of date.
+    private func age(of entry: Compatibility.Entry, since: Date) -> String {
+        let month = since.formatted(.dateTime.month(.wide).year())
+        return entry.mayBeOutdated()
+            ? String(localized: "Rated “\(entry.rating.title)” in \(month)")
+            : String(localized: "Rated in \(month)")
     }
 
     private var hasNativeVerdict: Bool {
@@ -100,15 +120,17 @@ struct CompatibilitySection: View {
 /// A verdict as a word with a symbol, never color alone.
 private struct RatingTag: View {
     let rating: Compatibility.Rating
+    var outdated = false
 
     var body: some View {
-        Label(rating.title, systemImage: symbol)
+        Label(outdated ? String(localized: "May be out of date") : rating.title, systemImage: symbol)
             .labelStyle(.titleAndIcon)
             .foregroundStyle(color)
     }
 
     private var symbol: String {
-        switch rating {
+        if outdated { return "clock.badge.questionmark" }
+        return switch rating {
         case .perfect: "checkmark.circle.fill"
         case .playable: "checkmark.circle"
         case .runs: "exclamationmark.circle"
@@ -118,7 +140,8 @@ private struct RatingTag: View {
     }
 
     private var color: Color {
-        switch rating {
+        if outdated { return .secondary }
+        return switch rating {
         case .perfect, .playable: .green
         case .runs: .orange
         case .unplayable: .red

@@ -107,3 +107,41 @@ private final class Clock: @unchecked Sendable {
     _ = await cache.compatibility(for: "Bloodstained")
     #expect(wiki.calls == ["Bloodstained", "Bloodstained:_Ritual_of_the_Night"])
 }
+
+// S-051
+private func day(_ text: String) throws -> Date { try Date(text + "T00:00:00Z", strategy: .iso8601) }
+
+@Test func aVerdictIsDatedFromThePagesHistory() async throws {
+    let folder = FileManager.default.temporaryDirectory.appending(path: "HangarAGW-\(UUID().uuidString)")
+    let cache = CompatibilityCache(folder: folder, fetch: CompatibilityCache.folder(pages), history: CompatibilityCache.folderHistory(pages))
+    let c = try #require(await cache.compatibility(for: "Bloodstained: Ritual of the Night"))
+    #expect(c.entries.map(\.method) == [.crossOver, .wine])
+    // Later edits to the page that left the CrossOver line alone don't make it newer.
+    #expect(c.entries[0].since == (try Date("2021-05-23T16:44:32Z", strategy: .iso8601)))
+    #expect(c.entries[1].since == (try Date("2025-01-30T14:38:37Z", strategy: .iso8601)))
+    // The dates are cached with the verdicts.
+    #expect(await cache.compatibility(for: "Bloodstained: Ritual of the Night") == c)
+    // No history: the verdicts still show, undated.
+    let knight = try #require(await cache.compatibility(for: "Hollow Knight"))
+    #expect(knight.entries.count == 5 && knight.entries.allSatisfy { $0.since == nil })
+}
+
+@Test func aVerdictOlderThanTheHistoryReadHasNoDate() throws {
+    let source = "{{Compatibility/macOS|crossover = playable}}"
+    let c = try #require(Compatibility.parse(source, page: "X"))
+    let revisions = [Compatibility.Revision(date: try day("2024-01-01"), source: source)]
+    #expect(c.dated(by: revisions, complete: false).entries[0].since == nil)
+    #expect(c.dated(by: revisions, complete: true).entries[0].since == (try day("2024-01-01")))
+    #expect(c.dated(by: [], complete: true).entries[0].since == nil)
+}
+
+@Test func onlyAnOldDoesntRunThroughCrossOverOrWineMayBeOutdated() throws {
+    let now = try day("2026-12-22"), old = try day("2021-05-23")
+    func outdated(_ method: Compatibility.Method, _ rating: Compatibility.Rating, _ since: Date?) -> Bool {
+        Compatibility.Entry(method: method, rating: rating, notes: "", since: since).mayBeOutdated(now: now)
+    }
+    #expect(outdated(.crossOver, .unplayable, old) && outdated(.wine, .unplayable, old))
+    #expect(!outdated(.crossOver, .unplayable, try day("2025-06-01")))
+    #expect(!outdated(.crossOver, .unplayable, nil))
+    #expect(!outdated(.crossOver, .perfect, old) && !outdated(.native, .unplayable, old))
+}

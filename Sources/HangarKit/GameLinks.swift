@@ -35,6 +35,10 @@ public enum GameLinks {
         URL(string: "https://www.applegamingwiki.com/w/index.php?search=\(query(title))")!
     }
 
+    public static func codeWeaversSearch(_ title: String) -> URL {
+        URL(string: "https://www.codeweavers.com/compatibility?name=\(query(title))")!
+    }
+
     public static func store(steamID: String?) -> URL? {
         steamID.flatMap(SteamLink.webStorePage(appID:))
     }
@@ -48,7 +52,7 @@ public enum GameLinks {
                 ?? GameLink(site: .appleGamingWiki, url: appleGamingWikiSearch(title), isSearch: true),
             steam.map { GameLink(site: .pcGamingWiki, url: URL(string: "https://www.pcgamingwiki.com/api/appid.php?appid=\($0)")!, isSearch: false) }
                 ?? GameLink(site: .pcGamingWiki, url: URL(string: "https://www.pcgamingwiki.com/w/index.php?search=\(q)")!, isSearch: true),
-            GameLink(site: .codeWeavers, url: URL(string: "https://www.codeweavers.com/compatibility?name=\(q)")!, isSearch: true),
+            GameLink(site: .codeWeavers, url: codeWeaversSearch(title), isSearch: true),
             steam.map { GameLink(site: .protonDB, url: URL(string: "https://www.protondb.com/app/\($0)")!, isSearch: false) }
                 ?? GameLink(site: .protonDB, url: URL(string: "https://www.protondb.com/search?q=\(q)")!, isSearch: true),
         ]

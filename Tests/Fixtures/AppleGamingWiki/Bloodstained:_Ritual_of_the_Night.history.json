@@ -1,0 +1,44 @@
+{
+  "query": {
+    "pages": {
+      "95": {
+        "pageid": 95,
+        "title": "Bloodstained: Ritual of the Night",
+        "revisions": [
+          {
+            "timestamp": "2025-01-30T14:38:37Z",
+            "slots": {
+              "main": {
+                "*": "{{Compatibility/macOS\n|native = na\n|rosetta 2 = na\n|crossover = unplayable\n|crossover notes = It starts if the intro videos are removed, but once in-game, you can't see the characters or the background, just the HUD.\n|wine = Perfect\n|wine notes = Engine: KegworksCX 23.7.1_2 with D3DMetal/GPTK.\n|parallels = na\n}}\n"
+              }
+            }
+          },
+          {
+            "timestamp": "2022-12-04T08:26:21Z",
+            "slots": {
+              "main": {
+                "*": "{{Compatibility/macOS\n|native = na\n|rosetta 2 = na\n|crossover = unplayable\n|crossover notes = It starts if the intro videos are removed, but once in-game, you can't see the characters or the background, just the HUD.\n|wine = unknown\n|wine notes = \n|parallels = na\n}}\n"
+              }
+            }
+          },
+          {
+            "timestamp": "2021-05-23T16:44:32Z",
+            "slots": {
+              "main": {
+                "*": "{{Compatibility/macOS\n|native = na\n|rosetta 2 = na\n|crossover = unplayable\n|crossover notes = It starts if the intro videos are removed, but once in-game, you can't see the characters or the background, just the HUD.\n|wine = unknown\n|wine notes = \n|parallels = na\n}}\n"
+              }
+            }
+          },
+          {
+            "timestamp": "2021-05-13T21:51:08Z",
+            "slots": {
+              "main": {
+                "*": "{{Compatibility/macOS\n|native = na\n|rosetta 2 = na\n|crossover = unknown\n|crossover notes = \n|wine = unknown\n|wine notes = \n|parallels = na\n}}\n"
+              }
+            }
+          }
+        ]
+      }
+    }
+  }
+}

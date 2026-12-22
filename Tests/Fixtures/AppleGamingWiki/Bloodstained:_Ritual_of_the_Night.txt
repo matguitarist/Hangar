@@ -1,0 +1,9 @@
+{{Compatibility/macOS
+|native = na
+|rosetta 2 = na
+|crossover = unplayable
+|crossover notes = It starts if the intro videos are removed, but once in-game, you can't see the characters or the background, just the HUD.
+|wine = Perfect
+|wine notes = Engine: KegworksCX 23.7.1_2 with D3DMetal/GPTK.
+|parallels = na
+}}

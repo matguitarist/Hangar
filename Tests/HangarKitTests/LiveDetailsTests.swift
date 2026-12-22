@@ -28,7 +28,8 @@ private let liveKey = ProcessInfo.processInfo.environment["HANGAR_LIVE_TGDB_KEY"
 @Test(.enabled(if: liveKey != nil)) func liveAppleGamingWikiFindsPages() async {
     let folder = FileManager.default.temporaryDirectory.appending(path: "HangarLiveAGW-\(UUID().uuidString)")
     defer { try? FileManager.default.removeItem(at: folder) }
-    let cache = CompatibilityCache(folder: folder, search: CompatibilityCache.networkSearch)
+    let cache = CompatibilityCache(folder: folder, search: CompatibilityCache.networkSearch, history: CompatibilityCache.networkHistory)
+    #expect(await cache.compatibility(for: "Bloodstained: Ritual of the Night")?.entries.contains { $0.since != nil } == true)
     #expect(await cache.compatibility(for: "Baldur's Gate 3")?.entries.isEmpty == false)
     #expect(await cache.compatibility(for: "Stardew Valley")?.entries.isEmpty == false)
     #expect(await cache.compatibility(for: "HOLLOW KNIGHT")?.page == "Hollow_Knight")

@@ -34,6 +34,38 @@ public struct Compatibility: Codable, Sendable, Equatable {
         public var method: Method
         public var rating: Rating
         public var notes: String
+        /// When the wiki got this verdict, from its page history. Nil when the history couldn't be read.
+        public var since: Date?
+
+        /// "Doesn't run" through CrossOver or Wine, written so long ago that newer versions may well run the game.
+        public func mayBeOutdated(now: Date = Date()) -> Bool {
+            guard rating == .unplayable, method == .crossOver || method == .wine, let since else { return false }
+            return now.timeIntervalSince(since) > Compatibility.outdatedAge
+        }
+    }
+
+    /// Two years: CrossOver and Wine have a major version every year.
+    static let outdatedAge: TimeInterval = 2 * 365 * 86400
+
+    /// One saved version of a wiki page.
+    struct Revision: Sendable, Equatable {
+        var date: Date
+        var source: String
+    }
+
+    /// Dates each verdict: the oldest revision, going back from the newest, that already had the same rating and notes.
+    /// A verdict as old as the oldest revision read gets a date only when `complete` (that revision is the page's first).
+    func dated(by revisions: [Revision], complete: Bool) -> Compatibility {
+        let newestFirst = revisions.sorted { $0.date > $1.date }.map { ($0.date, Compatibility.parse($0.source, page: page)?.entries ?? []) }
+        var result = self
+        for i in result.entries.indices {
+            let entry = entries[i]
+            let same = newestFirst.prefix { _, old in
+                old.contains { $0.method == entry.method && $0.rating == entry.rating && $0.notes == entry.notes }
+            }
+            result.entries[i].since = same.count == newestFirst.count && !complete ? nil : same.last?.0
+        }
+        return result
     }
 
     /// The wiki page the data came from ("Hollow_Knight").
@@ -124,6 +156,36 @@ public enum AppleGamingWiki {
         return c.url!
     }
 
+    /// The page's last 50 versions with their text, newest first.
+    static func historyURL(_ page: String) -> URL {
+        var c = URLComponents(string: "https://www.applegamingwiki.com/w/api.php")!
+        c.queryItems = [URLQueryItem(name: "action", value: "query"), URLQueryItem(name: "format", value: "json"),
+                        URLQueryItem(name: "prop", value: "revisions"), URLQueryItem(name: "rvprop", value: "timestamp|content"),
+                        URLQueryItem(name: "rvslots", value: "main"), URLQueryItem(name: "rvlimit", value: "50"),
+                        URLQueryItem(name: "titles", value: page)]
+        return c.url!
+    }
+
+    /// The versions in a history answer, and whether they go back to the page's first one.
+    static func history(from data: Data) throws -> (revisions: [Compatibility.Revision], complete: Bool) {
+        struct Answer: Decodable {
+            struct Query: Decodable { var pages: [String: Page] }
+            struct Page: Decodable { var revisions: [Revision]? }
+            struct Revision: Decodable { var timestamp: Date; var slots: [String: Slot]? }
+            struct Slot: Decodable {
+                var text: String?
+                enum CodingKeys: String, CodingKey { case text = "*" }
+            }
+            struct More: Decodable { var rvcontinue: String? }
+            var query: Query
+            var `continue`: More?
+        }
+        let answer = try CompatibilityCache.decoder.decode(Answer.self, from: data)
+        let revisions = answer.query.pages.values.flatMap { $0.revisions ?? [] }
+            .map { Compatibility.Revision(date: $0.timestamp, source: $0.slots?["main"]?.text ?? "") }
+        return (revisions, answer.continue?.rvcontinue == nil)
+    }
+
     /// What the wiki's answer means: the page's source, nil when the wiki itself says it has no such page
     /// (a 404 in wiki text), or an error for anything else. The site sometimes answers with its own
     /// "Page Not Found" web page for pages that exist; that must not be kept as "no page".
@@ -177,17 +239,22 @@ public actor CompatibilityCache {
     /// The wiki's page titles for a search.
     public typealias Search = @Sendable (String) async throws -> [String]
 
+    /// The history of a page, as the wiki's API answers it.
+    public typealias History = @Sendable (String) async throws -> Data
+
     let folder: URL
     let fetch: Fetch
     let search: Search
+    let history: History?
     let now: @Sendable () -> Date
     public static let maxAge: TimeInterval = 7 * 86400
 
     public init(folder: URL, fetch: @escaping Fetch = CompatibilityCache.network, search: @escaping Search = { _ in [] },
-                now: @escaping @Sendable () -> Date = { Date() }) {
+                history: History? = nil, now: @escaping @Sendable () -> Date = { Date() }) {
         self.folder = folder
         self.fetch = fetch
         self.search = search
+        self.history = history
         self.now = now
     }
 
@@ -209,18 +276,32 @@ public actor CompatibilityCache {
         return AppleGamingWiki.titles(fromSearch: data)
     }
 
+    /// The live wiki's page history.
+    public static let networkHistory: History = { page in
+        var request = URLRequest(url: AppleGamingWiki.historyURL(page), timeoutInterval: 15)
+        request.setValue("Hangar (macOS game library)", forHTTPHeaderField: "User-Agent")
+        let (data, response) = try await URLSession.shared.data(for: request)
+        guard (response as? HTTPURLResponse)?.statusCode == 200 else { throw URLError(.badServerResponse) }
+        return data
+    }
+
+    /// Page histories in a folder ("Page.history.json"), for tests and snapshots.
+    public static func folderHistory(_ folder: URL) -> History {
+        { page in try Data(contentsOf: folder.appending(path: "\(page).history.json")) }
+    }
+
     /// Page sources in a folder (Tests/Fixtures/AppleGamingWiki), for tests and snapshots.
     public static func folder(_ folder: URL) -> Fetch {
         { page in try? String(contentsOf: folder.appending(path: "\(page).txt"), encoding: .utf8) }
     }
 
     func file(_ title: String) -> URL {
-        folder.appending(path: AppleGamingWiki.pageName(title).replacingOccurrences(of: "/", with: "_") + ".json")
+        folder.appending(path: AppleGamingWiki.pageName(title).replacingOccurrences(of: "/", with: "_") + "-v2.json")
     }
 
     /// The verdicts for a game, by its title. Nil when the wiki has no page for it, or offline with nothing cached.
     public func compatibility(for title: String) async -> Compatibility? {
-        await WebCacheFile<Compatibility>(url: file(title), maxAge: Self.maxAge).value(now: now()) { [search] in
+        await WebCacheFile<Compatibility>(url: file(title), maxAge: Self.maxAge).value(now: now()) { [search, history] in
             var page = AppleGamingWiki.pageName(title)
             var source = try await fetch(page)
             // Not under its exact name: the wiki's search, only for the same name written differently.
@@ -233,7 +314,11 @@ public actor CompatibilityCache {
                 page = target
                 source = try await fetch(page)
             }
-            return source.flatMap { Compatibility.parse($0, page: page) }
+            guard let found = source.flatMap({ Compatibility.parse($0, page: page) }) else { return nil }
+            // Without its history a verdict still shows, only undated.
+            guard !found.entries.isEmpty, let data = try? await history?(page),
+                  let past = try? AppleGamingWiki.history(from: data) else { return found }
+            return found.dated(by: past.revisions, complete: past.complete)
         }
     }
 

@@ -177,7 +177,7 @@ final class AppModel {
     var notices: [String: GameNotice] = [:]
     let covers: CoverCache
     let compatibilityCache = CompatibilityCache(folder: Store.compatibilityFolder, fetch: Store.compatibilityFetch,
-                                                search: Store.compatibilitySearch)
+                                                search: Store.compatibilitySearch, history: Store.compatibilityHistory)
     /// AppleGamingWiki's verdicts by game id: nil while loading, .some(nil) when the wiki has no page.
     var compatibility: [String: Compatibility?] = [:]
     let gameDataCache = GameDataCache(folder: Store.gameDataFolder, fetch: Store.gameDataFetch)

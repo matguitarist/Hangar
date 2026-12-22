@@ -92,9 +92,17 @@ extension SelfTest {
             check("S-015 a game page shows the verdict for each method", entries.map(\.method) == [.native, .rosetta, .crossOver, .wine, .parallels]
                   && entries.first?.rating == .perfect, entries.map(\.method.rawValue).joined(separator: ","))
             check("S-015 the verdicts are cached for offline use",
-                  FileManager.default.fileExists(atPath: Store.compatibilityFolder.appending(path: "Hollow_Knight.json").path))
+                  FileManager.default.fileExists(atPath: Store.compatibilityFolder.appending(path: "Hollow_Knight-v2.json").path))
             await model.loadCompatibility(pocket.id)
             check("S-015 a game without a wiki page says so", model.compatibility[pocket.id] == .some(nil))
+        }
+
+        // S-051
+        if let bloodstained = find("Bloodstained: Ritual of the Night") {
+            await model.loadCompatibility(bloodstained.id)
+            let entries = model.compatibility[bloodstained.id]??.entries ?? []
+            check("S-051 an old Doesn't run is shown as maybe out of date, a recent verdict isn't",
+                  entries.map { $0.mayBeOutdated() } == [true, false] && entries.allSatisfy { $0.since != nil }, "\(entries.count)")
         }
 
         // S-011

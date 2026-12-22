@@ -163,6 +163,13 @@ enum Store {
         isOverridden ? { @Sendable _ in [] } : CompatibilityCache.networkSearch
     }
 
+    /// A test run reads the sample histories next to the sample pages.
+    static var compatibilityHistory: CompatibilityCache.History {
+        guard isOverridden else { return CompatibilityCache.networkHistory }
+        let fixtures = ProcessInfo.processInfo.environment["APP_FIXTURES"] ?? "/nonexistent"
+        return CompatibilityCache.folderHistory(URL(fileURLWithPath: fixtures).appending(path: "AppleGamingWiki"))
+    }
+
     /// PCGamingWiki's save paths, cached: PCGamingWiki/ next to the library, or <store>-run/pcgw in a test run.
     static var gameDataFolder: URL {
         isOverridden ? runFile("pcgw") : folder.appending(path: "PCGamingWiki")

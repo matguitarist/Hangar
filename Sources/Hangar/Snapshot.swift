@@ -81,6 +81,9 @@ struct SnapshotPage {
         SnapshotPage(name: "game-page-compatibility") { model in
             model.sidebar = .allGames; select(model, "Hollow Knight")
         },
+        SnapshotPage(name: "game-page-old-verdict") { model in
+            model.sidebar = .allGames; select(model, "Bloodstained")
+        },
         SnapshotPage(name: "game-page-suggested") { model in
             model.scrollGamePageToEnd = false
             model.sidebar = .allGames; select(model, "Vernal Edge"); model.gamePageTab = .overview

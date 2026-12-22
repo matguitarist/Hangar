@@ -641,6 +641,16 @@
         }
       }
     },
+    "Check on CodeWeavers": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vérifier sur CodeWeavers"
+          }
+        }
+      }
+    },
     "Checking AppleGamingWiki…": {
       "localizations": {
         "fr": {
@@ -737,6 +747,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Effacer la recherche"
+          }
+        }
+      }
+    },
+    "CodeWeavers, who make CrossOver, rate games too.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CodeWeavers, l’éditeur de CrossOver, évalue aussi les jeux."
           }
         }
       }
@@ -1661,6 +1681,16 @@
         }
       }
     },
+    "May be out of date": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Peut-être périmé"
+          }
+        }
+      }
+    },
     "MSync": {
       "localizations": {
         "fr": {
@@ -2447,6 +2477,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Quittez les jeux de cette bouteille pour changer ses réglages."
+          }
+        }
+      }
+    },
+    "Rated in %@": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Évalué en %@"
+          }
+        }
+      }
+    },
+    "Rated “%@” in %@": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Évalué « %1$@ » en %2$@"
           }
         }
       }
