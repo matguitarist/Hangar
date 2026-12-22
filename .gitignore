@@ -7,3 +7,5 @@ xcuserdata/
 .env*
 /shots/
 dist/
+# Machine-local settings
+*.local.*
