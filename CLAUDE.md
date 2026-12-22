@@ -21,7 +21,7 @@ Shared rules for how every project is laid out and named:
 - `build.sh` builds, signs, and installs `~/Applications/Hangar.app`.
 - Release: `tools/release.sh <version>` (settings in `release.conf`, version in `Info.plist.in`). Use the mac-release skill.
 - `Icon/AppIcon.icon` the app icon, an Icon Composer file (JSON plus SVG layers). `build.sh` compiles it with `tools/make_icon.sh`; `tools/icon_review.sh` renders every look into one PNG.
-- `docs/` the brief, the stories, the glossary, and the research. The roadmap is "Hangar Roadmap" in Thimble.
+- `docs/` the brief, the stories, the glossary, and the research. The roadmap is the project "Hangar" in Slipway.
 - `Localization/Localizable.xcstrings` English and French. HangarKit's visible words use `String(localized:bundle: .main)`, so they live in the same catalog.
 
 ## Checks specific to this app

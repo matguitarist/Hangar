@@ -1,6 +1,6 @@
 # Hangar — User stories
 
-Hangar puts every game on the Mac in one library and tunes, protects and fixes each one. The brief is `docs/BRIEF.md`, the research `docs/research/game-managers.md`. The roadmap is "Hangar Roadmap" in Thimble.
+Hangar puts every game on the Mac in one library and tunes, protects and fixes each one. The brief is `docs/BRIEF.md`, the research `docs/research/game-managers.md`. The roadmap is the project "Hangar" in Slipway.
 Snapshot pages are named in `Screens:` and are built by snapshot mode (`tools/snap.sh`). Test data: the sample library in `Tests/Fixtures/` (Steam files, a CrossOver bottle, Mac apps), copied from this Mac's real layout.
 
 ---
