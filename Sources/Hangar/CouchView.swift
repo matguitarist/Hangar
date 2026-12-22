@@ -98,7 +98,7 @@ struct CouchView: View {
 
     private func rowTitle(_ index: Int) -> String {
         // The first row is "Continue Playing" only when someone played something.
-        let hasRecent = model.library.games.contains { $0.lastPlayed != nil }
+        let hasRecent = model.library.games.contains { $0.latestPlayed != nil }
         return index == 0 && hasRecent ? String(localized: "Continue Playing") : String(localized: "All Games")
     }
 }
@@ -146,7 +146,7 @@ private struct CouchHero: View {
         if let state = model.running[game.id] {
             parts.append(state.phase == .starting ? String(localized: "Starting…") : String(localized: "Running"))
         }
-        parts.append(game.playtime > 0 ? String(localized: "Played \(PlaytimeText.short(game.playtime))") : String(localized: "Not played yet"))
+        parts.append(game.totalPlaytime > 0 ? String(localized: "Played \(PlaytimeText.short(game.totalPlaytime))") : String(localized: "Not played yet"))
         if let summary = model.achievements(game.id) {
             parts.append(String(localized: "\(summary.unlocked) of \(summary.total) achievements"))
         }
@@ -232,9 +232,9 @@ private struct CouchDetails: View {
                             .font(.title3)
                     }
                 }
-                LabeledContent("Playtime", value: game.playtime > 0 ? PlaytimeText.short(game.playtime) : String(localized: "Not played yet"))
+                LabeledContent("Playtime", value: game.totalPlaytime > 0 ? PlaytimeText.short(game.totalPlaytime) : String(localized: "Not played yet"))
                     .font(.title3)
-                LabeledContent("Last played", value: game.lastPlayed.map { $0.formatted(.relative(presentation: .named)) } ?? String(localized: "Never"))
+                LabeledContent("Last played", value: game.latestPlayed.map { $0.formatted(.relative(presentation: .named)) } ?? String(localized: "Never"))
                     .font(.title3)
             }
             .padding(Space.xxl)

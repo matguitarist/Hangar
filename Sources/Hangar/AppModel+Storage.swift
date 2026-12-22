@@ -28,7 +28,7 @@ extension AppModel {
     }
 
     func deleteOldSnapshots() async {
-        let ids = library.games.map(\.id) + library.removed.map(\.id)
+        let ids = (library.games + library.removed + library.away).map(\.id)
         let store = snapshots
         let removed = await Task.detached { store.deleteOld(gameIDs: ids) }.value
         snapshotGeneration += 1
@@ -37,7 +37,7 @@ extension AppModel {
     }
 
     func deleteOldBackups() async {
-        let ids = library.games.map(\.id) + library.removed.map(\.id)
+        let ids = (library.games + library.removed + library.away).map(\.id)
         let store = saveBackups
         let removed = await Task.detached { store.deleteOld(gameIDs: ids) }.value
         backupGeneration += 1

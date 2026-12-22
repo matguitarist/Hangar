@@ -14,9 +14,13 @@ extension AppModel {
         let games = library.games
         let store = saveBackups
         let ids = games.map(\.id)
-        let backedUp = await Task.detached { Set(ids.filter { !store.list($0).isEmpty }) }.value
+        // Off the main thread: a sleeping drive answers late.
+        let (backedUp, missing) = await Task.detached {
+            (Set(ids.filter { !store.list($0).isEmpty }),
+             Set(games.filter { !$0.path.isEmpty && !FileManager.default.fileExists(atPath: $0.path) }.map(\.id)))
+        }.value
         let withSaves = Set(games.filter { game in knownSaveLocations(game.id).contains { $0.kind == .saves && $0.exists } }.map(\.id))
-        let facts = HealthFacts(games: games, missingFiles: Set(games.filter(filesMissing).map(\.id)),
+        let facts = HealthFacts(games: games, missingFiles: missing,
                                 unreadableBottles: notes.compactMap { if case let .bottleUnreadable(name) = $0 { name } else { nil } },
                                 signedOutBottles: signedOutBottles, gamesWithSaves: withSaves, gamesWithBackups: backedUp)
         healthIssues = LibraryHealth.issues(facts)

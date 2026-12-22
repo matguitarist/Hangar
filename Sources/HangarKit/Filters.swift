@@ -10,8 +10,8 @@ public enum GameFilter: String, Sendable, CaseIterable {
     /// `macVersions` holds the Windows games a store or AppleGamingWiki says have a Mac version.
     public func matches(_ game: Game, now: Date = Date(), macVersions: Set<String> = []) -> Bool {
         switch self {
-        case .neverPlayed: game.playtime == 0 && game.lastPlayed == nil
-        case .notPlayedRecently: game.lastPlayed.map { now.timeIntervalSince($0) > Self.recentDays * 86400 } ?? false
+        case .neverPlayed: game.totalPlaytime == 0 && game.latestPlayed == nil
+        case .notPlayedRecently: game.latestPlayed.map { now.timeIntervalSince($0) > Self.recentDays * 86400 } ?? false
         case .windows: game.isWindows
         case .mac: !game.isWindows
         case .hasMacVersion: game.isWindows && macVersions.contains(game.id)

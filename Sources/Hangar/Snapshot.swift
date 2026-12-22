@@ -309,6 +309,14 @@ struct SnapshotPage {
             }
             model.scrollGamePageToEnd = true
         },
+        SnapshotPage(name: "game-page-steam-playtime") { model in
+            model.sidebar = .allGames; select(model, "Baldur's Gate 3"); model.gamePageTab = .overview
+            if let index = model.library.games.firstIndex(where: { $0.id == model.selectedGameID }) {
+                model.library.games[index].steamPlaytime = 131 * 3600
+                model.library.games[index].steamLastPlayed = Date().addingTimeInterval(-12 * 86400)
+            }
+            model.scrollGamePageToEnd = true
+        },
         SnapshotPage(name: "library-last-launch") { model in
             model.scrollGamePageToEnd = false
             model.sidebar = .allGames; select(model, "Pocket Racer"); model.gamePageTab = .overview; model.showsGamePage = true

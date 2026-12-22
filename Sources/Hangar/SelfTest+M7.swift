@@ -28,10 +28,10 @@ extension SelfTest {
         check("S-046 import into an empty library gives back the collections",
               Set(model.library.collections.map(\.name)) == Set(original.collections.map(\.name)) && summary?.collections == original.collections.count,
               model.library.collections.map(\.name).joined(separator: ", "))
-        // An empty library has no games yet: they wait in Removed Games until a scan finds them.
+        // An empty library has no games yet: they wait until a scan finds them.
         check("S-046 import gives back the playtime",
-              !played.isEmpty && played.allSatisfy { game in (model.library.games + model.library.removed).first { $0.id == game.id }?.playtime == game.playtime })
-        check("S-046 the import says what it did", model.importMessage?.contains("\(original.games.count + original.removed.count)") == true, model.importMessage ?? "none")
+              !played.isEmpty && played.allSatisfy { game in (model.library.away + model.library.removed).first { $0.id == game.id }?.playtime == game.playtime })
+        check("S-046 the import says what it did", model.importMessage?.contains("\(original.games.count + original.removed.count + original.away.count)") == true, model.importMessage ?? "none")
         model.undoImport()
         check("S-046 Undo puts the library back", model.library.games.isEmpty && model.importMessage == nil)
         model.library = original
@@ -66,7 +66,7 @@ extension SelfTest {
         model.filter = .neverPlayed
         let never = model.games(for: .allGames)
         check("S-043 Never Played shows only games without playtime",
-              !never.isEmpty && never.allSatisfy { $0.playtime == 0 && $0.lastPlayed == nil } && never.count < model.library.games.count,
+              !never.isEmpty && never.allSatisfy { $0.totalPlaytime == 0 && $0.latestPlayed == nil } && never.count < model.library.games.count,
               never.map(\.title).joined(separator: ", "))
         model.searchText = "zzz-no-match"
         check("S-043 a filter combines with search", model.games(for: .allGames).isEmpty)

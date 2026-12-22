@@ -170,7 +170,38 @@ public enum ProcessList {
     public static func find(_ hints: [String], in processes: [RunningProcess]) -> [RunningProcess] {
         let me = getpid()
         // The launch command (open, or CrossOver's wine script run by perl) names the game too.
-        return processes.filter { $0.pid != me && !$0.path.hasSuffix("/usr/bin/open") && !$0.arguments.contains("--bottle") && $0.matches(hints) }
+        return processes.filter { $0.pid != me && !$0.path.hasSuffix("/usr/bin/open") && !$0.arguments.contains("--bottle") && !isHelper($0.path)
+            && $0.matches(hints) }
+    }
+
+    /// A widget, extension or login item inside an app: macOS keeps it running without the game.
+    static func isHelper(_ path: String) -> Bool {
+        ["/Contents/PlugIns/", "/Contents/XPCServices/", "/Contents/Library/LoginItems/", "/Contents/Extensions/"].contains { path.contains($0) }
+    }
+
+    /// Whether a process still runs. Costs next to nothing, unlike a snapshot.
+    public static func isAlive(_ pid: pid_t) -> Bool {
+        pid > 0 && (kill(pid, 0) == 0 || errno == EPERM)
+    }
+
+    /// Library games already open without Hangar's help, with their processes (S-049). Stricter than find: a
+    /// text editor with a game's file open isn't the game. A Mac game's program must be in its folder; a
+    /// Windows game's must be run by Wine. A process that fits several games is left out.
+    public static func openGames(_ games: [Game], in processes: [RunningProcess], ignoring known: Set<pid_t> = []) -> [String: [pid_t]] {
+        let candidates = processes.filter { process in
+            !known.contains(process.pid) && !["/System/", "/usr/", "/bin/", "/sbin/"].contains { process.path.hasPrefix($0) }
+        }
+        var found: [String: [pid_t]] = [:]
+        for process in candidates {
+            let path = process.path.lowercased()
+            let isWine = path.contains("wine") || path.contains("crossover")
+            let owners = games.filter { game in
+                guard !find(game.processHints, in: [process]).isEmpty else { return false }
+                return game.isWindows ? isWine : game.processHints.contains { path.hasPrefix($0.lowercased()) }
+            }
+            if owners.count == 1 { found[owners[0].id, default: []].append(process.pid) }
+        }
+        return found
     }
 
     /// This user's processes. Reads each one's arguments with sysctl (KERN_PROCARGS2).

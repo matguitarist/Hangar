@@ -3,7 +3,10 @@ import Foundation
 /// Finds games by part of their name: words in any order ("knight hollow"), and initials ("bg3").
 public enum GameSearch {
     public static func matches(_ query: String, title: String) -> Bool {
-        let tokens = words(query)
+        matches(words(query), title: title)
+    }
+
+    private static func matches(_ tokens: [String], title: String) -> Bool {
         guard !tokens.isEmpty else { return true }
         let titleWords = words(title)
         let joined = titleWords.joined()
@@ -11,6 +14,12 @@ public enum GameSearch {
         return tokens.allSatisfy { token in
             titleWords.contains { $0.hasPrefix(token) } || joined.contains(token) || initials.contains(token)
         }
+    }
+
+    /// The games a query finds, in the same order. Reads the query once, not once per game.
+    public static func filter(_ games: [Game], by query: String) -> [Game] {
+        let tokens = words(query)
+        return tokens.isEmpty ? games : games.filter { matches(tokens, title: $0.title) }
     }
 
     /// Lowercased words without accents or punctuation; "Baldur's" is one word, "baldurs".
@@ -31,7 +40,7 @@ public enum GameSort: String, Sendable, CaseIterable {
             return games.sorted(by: byName)
         case .recentlyPlayed:
             return games.sorted { a, b in
-                switch (a.lastPlayed, b.lastPlayed) {
+                switch (a.latestPlayed, b.latestPlayed) {
                 case let (x?, y?): x == y ? byName(a, b) : x > y
                 case (.some, nil): true
                 case (nil, .some): false
@@ -39,7 +48,7 @@ public enum GameSort: String, Sendable, CaseIterable {
                 }
             }
         case .playtime:
-            return games.sorted { $0.playtime == $1.playtime ? byName($0, $1) : $0.playtime > $1.playtime }
+            return games.sorted { $0.totalPlaytime == $1.totalPlaytime ? byName($0, $1) : $0.totalPlaytime > $1.totalPlaytime }
         }
     }
 }

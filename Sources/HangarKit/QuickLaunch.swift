@@ -6,6 +6,6 @@ public enum QuickLaunch {
 
     /// Games played before, the latest first, without the ones running now.
     public static func recent(_ games: [Game], running: Set<String>, limit: Int = recentLimit) -> [Game] {
-        Array(GameSort.recentlyPlayed.sorted(games.filter { $0.lastPlayed != nil && !running.contains($0.id) }).prefix(limit))
+        Array(GameSort.recentlyPlayed.sorted(games.filter { $0.latestPlayed != nil && !running.contains($0.id) }).prefix(limit))
     }
 }

@@ -3841,12 +3841,12 @@
         }
       }
     },
-    "Quits a game Hangar started. Unsaved progress in the game is lost.": {
+    "Quits a running game. Unsaved progress in the game is lost.": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Quitte un jeu lancé par Hangar. La progression non enregistrée est perdue."
+            "value": "Quitte un jeu en cours. La progression non enregistrée est perdue."
           }
         }
       }
@@ -3911,12 +3911,12 @@
         }
       }
     },
-    "The games Hangar started that are still running.": {
+    "The games in your library that are running now.": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Les jeux lancés par Hangar qui sont encore en cours."
+            "value": "Les jeux de votre bibliothèque qui sont en cours."
           }
         }
       }
@@ -4107,6 +4107,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mode canapé"
+          }
+        }
+      }
+    },
+    "Counted by Steam": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compté par Steam"
           }
         }
       }

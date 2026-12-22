@@ -5,7 +5,8 @@ import SwiftUI
 struct LibraryView: View {
     @Environment(AppModel.self) private var model
     let item: SidebarItem
-    @State private var width: CGFloat = 800
+    /// The grid's width, for the arrow keys. A plain box: a new width must not draw the page again.
+    @State private var grid = GridWidth()
     @State private var dropTargeted = false
     @FocusState private var gridFocused: Bool
     @FocusState private var searchFocused: Bool
@@ -17,20 +18,11 @@ struct LibraryView: View {
         @Bindable var model = model
         let games = model.games(for: item)
         ScrollView {
-            if let run = model.detailsRun {
-                DetailsBanner(run: run)
-                    .padding([.horizontal, .top], Space.margin)
-            }
-            if item == .allGames, !model.runnerUpdates.isEmpty {
-                VStack(spacing: Space.md) {
-                    ForEach(model.runnerUpdates) { RunnerUpdateBanner(notice: $0) }
-                }
-                .padding([.horizontal, .top], Space.margin)
-            }
+            LibraryBanners(item: item)
             LazyVGrid(columns: [GridItem(.adaptive(minimum: Self.tileWidth, maximum: 200), spacing: Self.spacing, alignment: .top)],
                       alignment: .leading, spacing: Space.xxl) {
                 ForEach(games) { game in
-                    GameTile(game: game, selected: model.selectedGameID == game.id)
+                    SelectableTile(game: game)
                         .contentShape(.rect)
                         .gesture(TapGesture(count: 2).onEnded { model.play(game.id) })
                         .simultaneousGesture(TapGesture().onEnded { model.selectedGameID = game.id; gridFocused = true })
@@ -41,7 +33,7 @@ struct LibraryView: View {
             .padding(Space.margin)
             .gridArea("grid")
         }
-        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { grid.width = $0 }
         .focusable()
         .focused($gridFocused)
         .focusEffectDisabled()
@@ -82,7 +74,7 @@ struct LibraryView: View {
         .onChange(of: model.focusSearch) { searchFocused = true }
         .toolbar { toolbar }
         .inspector(isPresented: $model.showsGamePage) {
-            GamePage(gameID: model.selectedGameID)
+            SelectedGamePage()
                 .inspectorColumnWidth(min: 280, ideal: 320, max: 420)
         }
     }
@@ -164,7 +156,7 @@ struct LibraryView: View {
     /// Arrow keys move the selection through the grid, a row at a time up and down.
     private func move(_ key: KeyEquivalent, in games: [Game]) {
         guard !games.isEmpty else { return }
-        let columns = max(1, Int((width - 2 * Space.margin + Self.spacing) / (Self.tileWidth + Self.spacing)))
+        let columns = max(1, Int((grid.width - 2 * Space.margin + Self.spacing) / (Self.tileWidth + Self.spacing)))
         let current = games.firstIndex { $0.id == model.selectedGameID }
         var index = current ?? 0
         if current != nil {
@@ -176,6 +168,45 @@ struct LibraryView: View {
             }
         }
         model.selectedGameID = games[min(max(index, 0), games.count - 1)].id
+    }
+}
+
+/// Read only when an arrow key is pressed.
+private final class GridWidth {
+    var width: CGFloat = 800
+}
+
+// The views that change often read the model themselves, so a click or a fetched detail
+// doesn't filter and sort the whole library again.
+
+private struct SelectableTile: View {
+    @Environment(AppModel.self) private var model
+    let game: Game
+
+    var body: some View { GameTile(game: game, selected: model.selectedGameID == game.id) }
+}
+
+private struct SelectedGamePage: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View { GamePage(gameID: model.selectedGameID) }
+}
+
+private struct LibraryBanners: View {
+    @Environment(AppModel.self) private var model
+    let item: SidebarItem
+
+    var body: some View {
+        if let run = model.detailsRun {
+            DetailsBanner(run: run)
+                .padding([.horizontal, .top], Space.margin)
+        }
+        if item == .allGames, !model.runnerUpdates.isEmpty {
+            VStack(spacing: Space.md) {
+                ForEach(model.runnerUpdates) { RunnerUpdateBanner(notice: $0) }
+            }
+            .padding([.horizontal, .top], Space.margin)
+        }
     }
 }
 

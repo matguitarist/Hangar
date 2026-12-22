@@ -41,6 +41,7 @@ extension SelfTest {
             await controllerChecks(model)
             await achievementChecks(model)
             await m7Checks(model)
+            await m8Checks(model)
         }
     }
 
@@ -166,7 +167,7 @@ extension SelfTest {
         check("S-008 a game can be in several collections", model.games(for: .collection(first.id)).map(\.id) == [knight]
               && model.games(for: .collection(second)).map(\.id) == [knight])
         model.sort = .playtime
-        check("S-008 sorting by playtime puts the most played first", model.games(for: .allGames).first?.title == "Starfall Arcade")
+        check("S-008 sorting by playtime puts the most played first", Array(model.games(for: .allGames).map(\.title).prefix(2)) == ["Hollow Knight", "Starfall Arcade"])
         model.sort = .name
         await model.saveNow()
         check("S-008 collections are saved", Store.savedLibrary.collections.map(\.name).contains("Favorites"))

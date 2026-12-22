@@ -21,3 +21,11 @@ Rule: a "not found" from a web service is an answer only when it comes in the se
 ## 2026-11-24 A test run turned off the real menu bar icon
 Before S-026 shipped, a snapshot run turned "Show Hangar in the menu bar" off in the real app. The menu bar icon is hidden in test runs (its `isInserted` binding reads false there), and SwiftUI wrote that false back through the binding's setter into UserDefaults, which test runs share with the real app. The setter now ignores writes in a test run; the Settings snapshot showed the toggle off before the fix and on after, and `defaults read` finds no key after a snapshot and a self-test run.
 Rule: test runs share the app's UserDefaults; a binding that hides something in a test run must not write its hidden state back, and any setting a test run changes is set in memory only.
+
+## 2026-12-21 Uninstalling a game erased its playtime
+A game the scan no longer found left the library with its playtime, sessions, chosen cover and settings; installed again, it started from zero. A bottle Hangar couldn't read lost all its games the same way, because only missing Steam libraries counted as out of reach. Imported games not installed yet went to Removed Games, which a scan leaves out for good, so they never appeared once installed. The library now keeps such games in `away` and gives everything back by id; unreadable bottles count as out of reach. `aGameInstalledAgainGetsItsPlaytimeCoverAndSettingsBack`, `gamesInAnUnreadableBottleStay` and `importMergesByGameID` cover it.
+Rule: a scan says what is on disk, not what the person did; it may hide an entry, never delete the person's data.
+
+## 2026-12-21 A night asleep counted as playtime
+A session's length was the time between two dates, so a Mac put to sleep with a game open added the whole night. Quitting Hangar during a game lost the session altogether. Sessions now use the Mac's uptime, which stands still during sleep, and quitting counts the games still running. `timeAsleepIsntPlaytime` covers it.
+Rule: measure how long something ran with a clock that stops during sleep; keep dates for when it happened.

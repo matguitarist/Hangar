@@ -8,6 +8,7 @@ struct Sidebar: View {
 
     var body: some View {
         @Bindable var model = model
+        let ids = Set(model.library.games.map(\.id))
         List(selection: $model.sidebar) {
             if !model.running.isEmpty {
                 Section("Running") {
@@ -70,7 +71,7 @@ struct Sidebar: View {
             }
             Section("Collections") {
                 ForEach(model.library.collections) { collection in
-                    CollectionRow(collection: collection)
+                    CollectionRow(collection: collection, count: collection.gameIDs.count(where: ids.contains))
                         .tag(SidebarItem.collection(collection.id))
                 }
             }
@@ -105,6 +106,8 @@ struct Sidebar: View {
 private struct CollectionRow: View {
     @Environment(AppModel.self) private var model
     let collection: GameCollection
+    /// Its games in the library now; one that isn't installed anymore keeps its place.
+    let count: Int
     @State private var name = ""
     @State private var targeted = false
     @FocusState private var focused: Bool
@@ -120,7 +123,7 @@ private struct CollectionRow: View {
                     .onChange(of: focused) { if !focused { model.renameCollection(collection.id, to: name) } }
             } else {
                 Label(collection.name, systemImage: "rectangle.stack")
-                    .badge(collection.gameIDs.count)
+                    .badge(count)
             }
         }
         .dropDestination(for: String.self) { ids, _ in

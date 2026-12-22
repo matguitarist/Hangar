@@ -25,7 +25,7 @@ struct QuickLaunchView: View {
                         close()
                         model.play(game.id)
                     } label: {
-                        GameLine(game: game, detail: game.lastPlayed.map {
+                        GameLine(game: game, detail: game.latestPlayed.map {
                             String(localized: "Played \($0.formatted(.relative(presentation: .named)))")
                         } ?? "")
                     }

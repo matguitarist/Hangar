@@ -12,6 +12,8 @@ import Testing
     game.customCover = "/c.png"
     game.options.arguments = "-x"
     game.added = Date(timeIntervalSince1970: 2)
+    game.steamPlaytime = 600
+    game.steamLastPlayed = Date(timeIntervalSince1970: 9)
     var library = LibraryFile(games: [game])
     library.merge(scanned: [Game(id: "g", title: "G", source: .macApp)])
     #expect(library.games.first == game)

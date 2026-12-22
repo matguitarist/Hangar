@@ -63,8 +63,15 @@ struct GamePage: View {
                         .truncationMode(.middle)
                         .help(game.path)
                 }
-                LabeledContent("Playtime", value: playtime(game))
-                LabeledContent("Last played", value: game.lastPlayed.map { $0.formatted(.relative(presentation: .named)) } ?? String(localized: "Never"))
+                LabeledContent("Playtime") {
+                    VStack(alignment: .trailing, spacing: 0) {
+                        Text(playtime(game))
+                        if game.steamPlaytime > game.playtime {
+                            Text("Counted by Steam").font(.caption).foregroundStyle(.secondary)
+                        }
+                    }
+                }
+                LabeledContent("Last played", value: game.latestPlayed.map { $0.formatted(.relative(presentation: .named)) } ?? String(localized: "Never"))
                 if let last = game.lastLaunch {
                     LabeledContent("Last launch") {
                         HStack(spacing: Space.xs) {
@@ -104,11 +111,11 @@ struct GamePage: View {
     }
 
     private func playtime(_ game: Game) -> String {
-        guard let state = model.running[game.id], let started = state.started else {
-            return game.playtime > 0 ? PlaytimeText.short(game.playtime) : String(localized: "Not played yet")
+        guard let state = model.running[game.id], state.started != nil else {
+            return game.totalPlaytime > 0 ? PlaytimeText.short(game.totalPlaytime) : String(localized: "Not played yet")
         }
-        let now = PlaytimeText.short(Date().timeIntervalSince(started))
-        return game.playtime > 0 ? String(localized: "\(PlaytimeText.short(game.playtime)), playing for \(now)")
+        let now = PlaytimeText.short(state.played(now: Date(), uptime: ProcessInfo.processInfo.systemUptime))
+        return game.totalPlaytime > 0 ? String(localized: "\(PlaytimeText.short(game.totalPlaytime)), playing for \(now)")
             : String(localized: "Playing for \(now)")
     }
 

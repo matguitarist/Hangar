@@ -5,11 +5,11 @@ import HangarKit
 extension SelfTest {
     /// S-028: couch mode opens, moves with the arrows, and leaves with Escape.
     static func couchChecks(_ model: AppModel) async {
-        model.selectedGameID = model.library.games.first { $0.title == "Hollow Knight" }?.id
+        model.selectedGameID = model.library.games.first { $0.title == "Stardew Valley" }?.id
         model.enterCouchMode()
-        check("S-028 Couch Mode opens on the selected game", model.couchMode && model.game(model.couch.selected)?.title == "Hollow Knight",
+        check("S-028 Couch Mode opens on the selected game", model.couchMode && model.game(model.couch.selected)?.title == "Stardew Valley",
               model.game(model.couch.selected)?.title ?? "none")
-        check("S-028 Continue Playing comes first", model.couch.rows.count == 2 && model.couch.rows[0].allSatisfy { model.game($0)?.lastPlayed != nil })
+        check("S-028 Continue Playing comes first", model.couch.rows.count == 2 && model.couch.rows[0].allSatisfy { model.game($0)?.latestPlayed != nil })
         let before = model.couch.selected
         model.couch(.move(.right))
         check("S-028 an arrow moves the selection", model.couch.selected != before)

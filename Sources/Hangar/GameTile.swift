@@ -62,13 +62,13 @@ struct GameTile: View {
     }
 
     private var subtitle: String {
-        game.playtime > 0 ? "\(game.sourceLabel) · \(PlaytimeText.short(game.playtime))" : game.sourceLabel
+        game.totalPlaytime > 0 ? "\(game.sourceLabel) · \(PlaytimeText.short(game.totalPlaytime))" : game.sourceLabel
     }
 
     private var accessibilityText: String {
         var parts = [game.title, game.sourceLabel]
         if game.isHeroic, game.isWindows { parts.append(String(localized: "Windows game, runs in Heroic")) } else if game.isWindows { parts.append(String(localized: "Windows game, bottle \(game.bottle ?? "")")) }
-        if game.playtime > 0 { parts.append(String(localized: "played \(PlaytimeText.short(game.playtime))")) }
+        if game.totalPlaytime > 0 { parts.append(String(localized: "played \(PlaytimeText.short(game.totalPlaytime))")) }
         if model.running[game.id] != nil { parts.append(String(localized: "Running")) }
         if let last = game.lastLaunch, last.outcome.failed { parts.append(String(localized: "Last launch: \(last.outcome.title)")) }
         return parts.joined(separator: ", ")

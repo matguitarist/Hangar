@@ -717,13 +717,60 @@ As the user, I export my library (playtime, collections, covers I chose, game se
 Screens: settings-library
 Depends: S-008
 Acceptance:
-- [unit] Import merges by game id: playtime adds the higher value, collections join by name, settings and covers come from the file only where the game has none; games not on this Mac go to Removed Games.
+- [unit] Import merges by game id: playtime adds the higher value, collections join by name, settings and covers come from the file only where the game has none; games not on this Mac wait until a scan finds them (S-048); games removed there or added by hand go to Removed Games.
 - [self] Export then import into an empty test store gives back the collections and playtime.
 UX:
 - Flow: File › Export Library… → save panel "Hangar Library.hangarlibrary" (JSON, custom covers inside) → File › Import Library… → open panel → "Imported 42 games and 3 collections." with Undo
 - Surface: File menu; Settings › Library has both buttons too
 - Words: "Export Library…" / « Exporter la bibliothèque… », "Import Library…" / « Importer une bibliothèque… », "Imported \(n) games and \(c) collections." / « \(n) jeux et \(c) collections importés. »
 - Access: menu commands, standard panels
+Status: done
+
+---
+
+## M8 The library keeps up (0.2.0)
+
+### S-047 Playtime from Steam
+As the user, I see the hours Steam already counted for a game, from every computer I played it on.
+Screens: library, game-page-steam-playtime
+Depends: S-001, S-002, S-006
+Acceptance:
+- [unit] Playtime and last played come from Steam's `localconfig.vdf` (Mac Steam and each bottle's), for the account that signed in last.
+- [unit] Steam's and Hangar's hours are never added: the higher one shows, in sorting, filters and Continue Playing too.
+- [self] The sample account's 50 h show on Hollow Knight.
+UX:
+- Surface: the tile, the game page's Playtime (with "Counted by Steam" under it when Steam's is higher), couch mode
+- Words: "Counted by Steam" / « Compté par Steam »
+Status: done
+
+### S-048 Nothing lost when a game goes away
+As the user, I uninstall a game and install it again later, and its playtime, cover and settings are back.
+Depends: S-006, S-046
+Acceptance:
+- [unit] A game a scan no longer finds leaves the library; what I did with it is kept and comes back with it, by id.
+- [unit] Games in a bottle Hangar can't read, or in a bottle's Steam library on an unplugged drive, stay in the library.
+- [unit] An imported game that isn't installed yet joins the library when it is.
+- [self] Tiny Tactics, uninstalled and installed again, has its playtime and settings.
+Status: done
+
+### S-049 Games started outside Hangar
+As the user, I start a game from Steam or the Dock, or quit Hangar while I play, and my playtime still counts.
+Screens: game-page-running
+Depends: S-006
+Acceptance:
+- [unit] A game's own process counts, not a text editor with its file open, nor its widget; one that fits several games is left out.
+- [unit] Time the Mac sleeps isn't playtime.
+- [self] A sample game started by hand shows as Running, adds a session, and doesn't count as a launch.
+- [self] Quitting Hangar while a game runs keeps the time so far.
+- [manual] A Windows game started from CrossOver itself shows as Running. Not run yet: needs a person at the Mac.
+Status: done
+
+### S-050 The library refreshes by itself
+As the user, I install a game or plug in a drive, come back to Hangar, and it's there.
+Depends: S-001
+Acceptance:
+- [self] Coming back to Hangar scans again when the last scan is over a minute old, and not before.
+- Connecting or ejecting a drive scans again. A scan that finds nothing new redraws nothing.
 Status: done
 
 ## Later

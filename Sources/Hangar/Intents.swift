@@ -45,7 +45,7 @@ nonisolated struct GameQuery: EntityStringQuery {
     @MainActor
     func suggestedEntities() async throws -> [GameEntity] {
         try IntentModel.current().library.games
-            .sorted { ($0.lastPlayed ?? .distantPast, $1.title) > ($1.lastPlayed ?? .distantPast, $0.title) }
+            .sorted { ($0.latestPlayed ?? .distantPast, $1.title) > ($1.latestPlayed ?? .distantPast, $0.title) }
             .map(GameEntity.init)
     }
 }
@@ -105,7 +105,7 @@ struct PlayGameIntent: AppIntent {
 
 struct StopGameIntent: AppIntent {
     static let title: LocalizedStringResource = "Stop Game"
-    static let description = IntentDescription("Quits a game Hangar started. Unsaved progress in the game is lost.")
+    static let description = IntentDescription("Quits a running game. Unsaved progress in the game is lost.")
     static let openAppWhenRun = false
 
     @Parameter(title: "Game") var game: GameEntity
@@ -127,7 +127,7 @@ struct StopGameIntent: AppIntent {
 
 struct RunningGamesIntent: AppIntent {
     static let title: LocalizedStringResource = "Running Games"
-    static let description = IntentDescription("The games Hangar started that are still running.")
+    static let description = IntentDescription("The games in your library that are running now.")
     static let openAppWhenRun = false
 
     @MainActor

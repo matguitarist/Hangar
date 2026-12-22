@@ -54,8 +54,8 @@ public struct CouchNavigator: Sendable, Equatable {
 
     /// The rows couch mode shows: up to ten games played, most recent first, then every game by name.
     public static func rows(for games: [Game], recent limit: Int = 10) -> [[String]] {
-        let recent = games.filter { $0.lastPlayed != nil }
-            .sorted { ($0.lastPlayed ?? .distantPast) > ($1.lastPlayed ?? .distantPast) }
+        let recent = games.filter { $0.latestPlayed != nil }
+            .sorted { ($0.latestPlayed ?? .distantPast) > ($1.latestPlayed ?? .distantPast) }
             .prefix(limit).map(\.id)
         let all = games.sorted { $0.title.localizedStandardCompare($1.title) == .orderedAscending }.map(\.id)
         return [Array(recent), all]

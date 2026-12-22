@@ -4,7 +4,6 @@ import FileKit
 import Foundation
 import HangarKit
 import LogKit
-import SteamKit
 import LogKitUI
 import Observation
 import SwiftUI
@@ -244,6 +243,11 @@ final class AppModel {
         Store.log.post(.error, "Can't save the library: \(error.localizedDescription)", source: "Library")
     }
     @ObservationIgnored var monitor: Task<Void, Never>?
+    /// Following what happens outside Hangar (AppModel+Watch).
+    @ObservationIgnored var isWatching = false
+    @ObservationIgnored var openGamesLook: Task<Void, Never>?
+    @ObservationIgnored private(set) var lastScan: Date?
+    @ObservationIgnored private var scanTask: Task<Void, Never>?
 
     /// The app's own language. Changing it takes effect after a restart.
     var language: AppLanguage = AppLanguage.current {
@@ -273,25 +277,46 @@ final class AppModel {
 
     // MARK: Scanning
 
-    /// Scans every source again (View › Refresh Library). Cached games show meanwhile.
+    /// Scans every source again (View › Refresh Library, and by itself: AppModel+Watch). Cached games show
+    /// meanwhile, and a scan that finds nothing new changes nothing on screen.
+    /// One scan at a time: asked for during another, it runs after it, so the caller sees what it just changed.
     func refresh() async {
-        guard !isScanning else { return }
+        let previous = scanTask
+        let task = Task {
+            await previous?.value
+            await scan()
+        }
+        scanTask = task
+        await task.value
+    }
+
+    private func scan() async {
         isScanning = true
         let reveal = Task { try? await Task.sleep(for: .milliseconds(500)); if isScanning { showsScanning = true } }
         let roots = self.roots
         let result = await LibraryScanner.scan(roots)
         reveal.cancel()
-        withAnimation(.default) {
-            library.merge(scanned: result.games, unreachable: result.unreachable)
-        }
-        notes = result.notes
-        bottles = result.bottles
-        runners = RunnerScanner.scan(roots)
+        lastScan = Date()
+        var merged = library
+        merged.merge(scanned: result.games, unreachable: result.unreachable)
+        let isNews = !hasScanned || merged != library || notes != result.notes
+        if merged != library { withAnimation(.default) { library = merged } }
+        if notes != result.notes { notes = result.notes }
+        if bottles != result.bottles { bottles = result.bottles }
+        if runners != result.runners { runners = result.runners }
+        if signedOutBottles != result.signedOutBottles { signedOutBottles = result.signedOutBottles }
         checkRunnerUpdates()
-        signedOutBottles = Set(result.bottles.filter { name in
-            let steam = CrossOverScanner.steamFolder(bottle: roots.bottles.appending(path: name))
-            return FileManager.default.fileExists(atPath: steam.path) && !Steam(root: steam).isSignedIn
-        })
+        if isNews { logScan(result) }
+        isScanning = false
+        showsScanning = false
+        hasScanned = true
+        if let id = selectedGameID, game(id) == nil { selectedGameID = nil }
+        refreshCouchRows()
+        Task { await checkHealth(loadSaves: false) }
+        syncMenu()
+    }
+
+    private func logScan(_ result: ScanResult) {
         for note in result.notes {
             switch note {
             case let .libraryMissing(path): log.post(.warning, "The Steam library at \(path) isn't connected", source: "Library")
@@ -299,12 +324,6 @@ final class AppModel {
             }
         }
         log.post(.info, "Found \(result.games.count) games", source: "Library")
-        isScanning = false
-        showsScanning = false
-        hasScanned = true
-        if let id = selectedGameID, game(id) == nil { selectedGameID = nil }
-        Task { await checkHealth(loadSaves: false) }
-        syncMenu()
     }
 
     /// Choose Steam Folder… on the empty page: Steam somewhere other than ~/Library/Application Support/Steam.
@@ -335,8 +354,7 @@ final class AppModel {
             let ids = library.collections.first { $0.id == id }?.gameIDs ?? []
             all = library.games.filter { ids.contains($0.id) }
         }
-        let query = searchText.trimmingCharacters(in: .whitespaces)
-        let searched = query.isEmpty ? all : all.filter { GameSearch.matches(query, title: $0.title) }
+        let searched = GameSearch.filter(all, by: searchText)
         guard let filter else { return sort.sorted(searched) }
         let now = Date()
         let mac = filter == .hasMacVersion ? macVersionIDs : []
@@ -411,6 +429,7 @@ final class AppModel {
     /// At quit: a change still waiting is saved now, on this thread, after any save already running, so an older
     /// save can't land after it.
     func saveBeforeQuit() {
+        countRunningGames()
         do { try saver.finish() } catch { log.post(.error, "Can't save the library: \(error.localizedDescription)", source: "Library") }
     }
 

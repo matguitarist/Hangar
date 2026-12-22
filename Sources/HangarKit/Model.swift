@@ -47,6 +47,9 @@ public struct Game: Codable, Sendable, Identifiable, Hashable {
     /// Seconds played from Hangar.
     public var playtime: TimeInterval = 0
     public var lastPlayed: Date?
+    /// Seconds played and the last time, as Steam counts them on every computer (S-047). Read again by each scan.
+    public var steamPlaytime: TimeInterval = 0
+    public var steamLastPlayed: Date?
     /// Each time it was played from Hangar, oldest first (S-044).
     public var sessions: [PlaySession] = []
     /// How the last launch went, and how many launches there were (S-045).
@@ -77,6 +80,7 @@ public struct Game: Codable, Sendable, Identifiable, Hashable {
     enum CodingKeys: String, CodingKey {
         case id, title, source, runner, steamID, path, exe, startsShortcut, bottle, processHints
         case playtime, lastPlayed, customCover, added, options, heroic, sessions, lastLaunch, launches
+        case steamPlaytime, steamLastPlayed
     }
 
     public init(from decoder: Decoder) throws {
@@ -100,6 +104,8 @@ public struct Game: Codable, Sendable, Identifiable, Hashable {
         sessions = try c.decodeIfPresent([PlaySession].self, forKey: .sessions) ?? []
         lastLaunch = try c.decodeIfPresent(LaunchRecord.self, forKey: .lastLaunch)
         launches = try c.decodeIfPresent(Int.self, forKey: .launches) ?? 0
+        steamPlaytime = try c.decodeIfPresent(TimeInterval.self, forKey: .steamPlaytime) ?? 0
+        steamLastPlayed = try c.decodeIfPresent(Date.self, forKey: .steamLastPlayed)
     }
 
     /// What the person did with the game, which a rescan or a move to its own bottle keeps.
@@ -113,6 +119,21 @@ public struct Game: Codable, Sendable, Identifiable, Hashable {
         customCover = other.customCover
         options = other.options
         added = other.added
+        // A scan's own answer from Steam wins; without one (Steam signed out, its file gone), the last one stays.
+        if steamPlaytime == 0 { steamPlaytime = other.steamPlaytime }
+        if steamLastPlayed == nil { steamLastPlayed = other.steamLastPlayed }
+    }
+
+    /// The playtime people see. Steam also counts the plays Hangar starts through it, so the two are
+    /// never added: the higher one is the total.
+    public var totalPlaytime: TimeInterval { max(playtime, steamPlaytime) }
+
+    /// The last time it was played, from Hangar or anywhere Steam saw it.
+    public var latestPlayed: Date? { [lastPlayed, steamLastPlayed].compactMap(\.self).max() }
+
+    /// True when the person did something with the game that would be lost with its entry.
+    var hasPersonalData: Bool {
+        playtime > 0 || lastPlayed != nil || launches > 0 || customCover != nil || options != GameOptions()
     }
 
     /// A Windows game (one that runs through a runner other than Mac).
@@ -235,6 +256,9 @@ public struct LibraryFile: Codable, Sendable, Equatable {
     public var collections: [GameCollection] = []
     /// Games the person removed; a scan doesn't bring them back.
     public var removed: [Game] = []
+    /// Games a scan no longer finds (uninstalled, or not on this Mac yet after an import), kept for
+    /// what the person did with them. They come back with it when a scan finds them again (S-048).
+    public var away: [Game] = []
     /// A Steam folder the person chose, when Steam isn't in its usual place.
     public var steamFolder: String?
 
@@ -245,13 +269,14 @@ public struct LibraryFile: Codable, Sendable, Equatable {
         self.steamFolder = steamFolder
     }
 
-    enum CodingKeys: String, CodingKey { case games, collections, removed, steamFolder }
+    enum CodingKeys: String, CodingKey { case games, collections, removed, away, steamFolder }
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         games = try c.decodeIfPresent([Game].self, forKey: .games) ?? []
         collections = try c.decodeIfPresent([GameCollection].self, forKey: .collections) ?? []
         removed = try c.decodeIfPresent([Game].self, forKey: .removed) ?? []
+        away = try c.decodeIfPresent([Game].self, forKey: .away) ?? []
         steamFolder = try c.decodeIfPresent(String.self, forKey: .steamFolder)
     }
 
@@ -262,7 +287,8 @@ public struct LibraryFile: Codable, Sendable, Equatable {
 
     /// Folds a scan into the library: new games join, found games get fresh paths but keep
     /// what the person did (playtime, cover), games added by hand stay, removed games stay out.
-    /// Games a scan no longer finds leave the library (an app moved to the Trash).
+    /// Games a scan no longer finds leave the library (an app moved to the Trash); what the person did
+    /// with them waits in `away` until they're installed again.
     /// Games under an unreachable folder (an unplugged drive) stay, so they come back with the drive.
     public mutating func merge(scanned: [Game], unreachable: [String] = [], now: Date = Date()) {
         let removedIDs = Set(removed.map(\.id))
@@ -272,16 +298,27 @@ public struct LibraryFile: Codable, Sendable, Equatable {
         for var game in scanned where !removedIDs.contains(game.id) && seen.insert(game.id).inserted {
             if let previous = old[game.id] {
                 game.keepPersonalData(from: previous)
+            } else if let index = away.firstIndex(where: { $0.id == game.id }) {
+                game.keepPersonalData(from: away.remove(at: index))
             } else {
                 game.added = now
             }
             result.append(game)
         }
-        result += games.filter { game in
-            !seen.contains(game.id) && (game.source == .addedByHand
-                || unreachable.contains { !$0.isEmpty && game.path.hasPrefix($0) })
+        for game in games where !seen.contains(game.id) {
+            if game.source == .addedByHand || unreachable.contains(where: { Self.isInside(game.path, folder: $0) }) {
+                result.append(game)
+            } else if game.hasPersonalData {
+                away.removeAll { $0.id == game.id }
+                away.append(game)
+            }
         }
         games = result
+    }
+
+    /// "/Volumes/Data/x" is inside "/Volumes/Data", "/Volumes/Data 2/x" isn't.
+    static func isInside(_ path: String, folder: String) -> Bool {
+        !folder.isEmpty && (path == folder || path.hasPrefix(folder.hasSuffix("/") ? folder : folder + "/"))
     }
 
     /// Adds a game by hand. Returns the game already in the library when the path is known.
@@ -289,6 +326,8 @@ public struct LibraryFile: Codable, Sendable, Equatable {
     public mutating func add(_ game: Game, now: Date = Date()) -> Game {
         if let existing = games.first(where: { $0.path == game.path && $0.exe == game.exe }) { return existing }
         var game = game
+        // Added again after it was removed: its playtime, cover and settings come back too.
+        if let before = removed.first(where: { $0.id == game.id }) { game.keepPersonalData(from: before) }
         game.added = now
         removed.removeAll { $0.id == game.id }
         games.append(game)

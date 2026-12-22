@@ -51,6 +51,7 @@ struct ContentView: View {
         .onChange(of: undoManager) { model.undoManager = undoManager }
         .task {
             await model.refresh()
+            model.startWatching()
             SeedData.addIfRequested(model: model)
             SelfTest.runIfRequested(model: model)
             Snapshot.runIfRequested(model: model, openSettings: openSettings, openWindow: openWindow)
