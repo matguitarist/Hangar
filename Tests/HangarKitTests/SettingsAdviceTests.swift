@@ -44,3 +44,21 @@ import Testing
     #expect(GameAPI.parse(source) == GameAPI(direct3D: [9, 11], windows64: true, windows32: false))
     #expect(GameAPI.parse("{{API\n|direct3d versions = \n|windows 64-bit exe = unknown\n}}") == nil)
 }
+
+// S-052
+@Test func wineNotesHelpWhenCrossOversAreOld() throws {
+    let now = try Date("2026-12-22T00:00:00Z", strategy: .iso8601), old = try Date("2021-05-23T00:00:00Z", strategy: .iso8601)
+    func changes(crossOver: Compatibility.Rating, since: Date?, _ notes: String, wine: Compatibility.Rating) -> [SettingsSuggestion] {
+        let c = Compatibility(page: "X", entries: [
+            .init(method: .crossOver, rating: crossOver, notes: notes, since: since),
+            .init(method: .wine, rating: wine, notes: "Engine: KegworksCX 23.7.1_2 with D3DMetal/GPTK."),
+        ])
+        return SettingsAdvice.suggestions(current: BottleSettings(), compatibility: c, api: nil, now: now)
+    }
+    let found = changes(crossOver: .unplayable, since: old, "Starts with DXVK.", wine: .perfect)
+    #expect(found.map(\.change) == [.graphics(.d3dMetal)])
+    #expect(found.first?.reason == .wineNote("Engine: KegworksCX 23.7.1_2 with D3DMetal/GPTK"))
+    // CrossOver's own current notes win, and Wine that runs the game badly recommends nothing.
+    #expect(changes(crossOver: .playable, since: now, "Runs with DXVK.", wine: .perfect).map(\.change) == [.graphics(.dxvk)])
+    #expect(changes(crossOver: .unplayable, since: old, "", wine: .runs).isEmpty)
+}

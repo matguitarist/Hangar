@@ -33,3 +33,11 @@ Rule: measure how long something ran with a clock that stops during sleep; keep 
 ## 2026-12-21 The hint bar could name the wrong button on a Switch pad
 Couch mode showed the bottom button as Play on every controller. On a Switch or 8BitDo pad that button is B, while Hangar read GameController's A, which can be the one on the right. Buttons and hints now both come from ControllerKit's `ButtonLayout` and `ControllerButton.inputs(of:)`, so A plays on every pad and the bar says so. The self-test checks the hints; no Switch pad was at hand to try.
 Rule: what a screen says a button does and what the app reads come from the same mapping.
+
+## 2026-12-22 Offline, every game had "no page"
+Without a connection, a game page said "AppleGamingWiki has no page for this game yet" and "PCGamingWiki has no page for this game yet", and said so until Hangar was restarted. The web cache gave nil both for "the site has nothing" and "the site couldn't be reached", and the model kept that nil for the session. `WebAnswer` now tells them apart; an unreachable wiki shows "Hangar couldn't reach AppleGamingWiki." with Try Again, and the next visit asks again. `aWikiThatCantBeReachedIsNotAMissingPage` covers it.
+Rule: a lookup that can fail returns its failure; nil means only "there is none".
+
+## 2026-12-22 Open Steam did nothing when it couldn't start
+Open Steam, on a game page and on the Health page, dropped both a missing CrossOver and a failed start with `try?`. It now shows an alert with the reason and writes it to the log.
+Rule: an action the person clicked never ends in `try?`; it works, or it says why.

@@ -211,6 +211,36 @@
         }
       }
     },
+    "Ask AppleGamingWiki again": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Interroger de nouveau AppleGamingWiki"
+          }
+        }
+      }
+    },
+    "Ask PCGamingWiki again": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Interroger de nouveau PCGamingWiki"
+          }
+        }
+      }
+    },
+    "AppleGamingWiki, with Wine: “%@”": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AppleGamingWiki, avec Wine : « %@ »"
+          }
+        }
+      }
+    },
     "AVX for Rosetta": {
       "localizations": {
         "fr": {
@@ -1331,6 +1361,26 @@
         }
       }
     },
+    "Hangar couldn't reach AppleGamingWiki.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hangar n’a pas pu joindre AppleGamingWiki."
+          }
+        }
+      }
+    },
+    "Hangar couldn't reach PCGamingWiki.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hangar n’a pas pu joindre PCGamingWiki."
+          }
+        }
+      }
+    },
     "Hangar didn't find why. The Wine log may tell.": {
       "localizations": {
         "fr": {
@@ -2047,6 +2097,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Non testé"
+          }
+        }
+      }
+    },
+    "OK": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "OK"
           }
         }
       }
@@ -3191,6 +3251,16 @@
         }
       }
     },
+    "Steam didn't open in the bottle %@": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Steam ne s’est pas ouvert dans la bouteille %@"
+          }
+        }
+      }
+    },
     "Steam Folder": {
       "localizations": {
         "fr": {
@@ -3537,6 +3607,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ce jeu a besoin de DXVK"
+          }
+        }
+      }
+    },
+    "Try Again": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Réessayer"
           }
         }
       }

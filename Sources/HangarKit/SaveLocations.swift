@@ -259,16 +259,15 @@ public actor GameDataCache {
     }
 
     public static let network: Fetch = { page in
-        var request = URLRequest(url: PCGamingWiki.sourceURL(page), timeoutInterval: 15)
-        request.setValue("Hangar (macOS game library)", forHTTPHeaderField: "User-Agent")
-        let (data, response) = try await URLSession.shared.data(for: request)
-        guard (response as? HTTPURLResponse)?.statusCode == 200 else { throw URLError(.badServerResponse) }
-        return PCGamingWiki.source(from: data)
+        PCGamingWiki.source(from: try await WikiRequest.body(PCGamingWiki.sourceURL(page)))
     }
 
     /// Page sources in a folder (Tests/Fixtures/PCGamingWiki), for tests and snapshots.
     public static func folder(_ folder: URL) -> Fetch {
-        { page in (try? String(contentsOf: folder.appending(path: "\(page).txt"), encoding: .utf8)).map { (page, $0) } }
+        { page in
+            try CompatibilityCache.offline(page, in: folder)
+            return (try? String(contentsOf: folder.appending(path: "\(page).txt"), encoding: .utf8)).map { (page, $0) }
+        }
     }
 
     func file(_ title: String) -> URL {
@@ -276,8 +275,11 @@ public actor GameDataCache {
     }
 
     /// The save paths for a game, by its title. Nil when the wiki has no page, or offline with nothing cached.
-    public func data(for title: String) async -> GameData? {
-        await WebCacheFile<GameData>(url: file(title), maxAge: Self.maxAge).value(now: now()) {
+    public func data(for title: String) async -> GameData? { await answer(for: title).value }
+
+    /// The same, telling "the wiki has no page" from "the wiki couldn't be reached".
+    public func answer(for title: String) async -> WebAnswer<GameData> {
+        await WebCacheFile<GameData>(url: file(title), maxAge: Self.maxAge).answer(now: now()) {
             let page = AppleGamingWiki.pageName(title)
             return try await fetch(page).map { GameData.parse($0.text, page: $0.title.isEmpty ? page : $0.title) }
         }

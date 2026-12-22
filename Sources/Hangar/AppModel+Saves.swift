@@ -24,9 +24,12 @@ extension AppModel {
     /// `force` looks on disk again (after a launch made the first save).
     func loadSaveLocations(_ id: String, force: Bool = false) async {
         guard force || saveLocations[id] == nil, let game = game(id) else { return }
-        guard let data = await gameDataCache.data(for: game.title) else {
-            saveLocations[id] = .some(nil)
-            return
+        savesUnreachable.remove(id)
+        let data: GameData
+        switch await gameDataCache.answer(for: game.title) {
+        case let .found(found): data = found
+        case .missing: saveLocations[id] = .some(nil); return
+        case .unreachable: savesUnreachable.insert(id); return
         }
         saveDataPages[id] = data.url
         if let api = data.api { gameAPI[id] = api }

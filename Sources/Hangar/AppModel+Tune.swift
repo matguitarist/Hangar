@@ -63,8 +63,12 @@ extension AppModel {
     /// Asks AppleGamingWiki (or its cache) how well a game runs, once per game while the app is open.
     func loadCompatibility(_ id: String) async {
         guard compatibility[id] == nil, let title = game(id)?.title else { return }
-        let result = await compatibilityCache.compatibility(for: title)
-        compatibility[id] = .some(result)
+        compatibilityUnreachable.remove(id)
+        switch await compatibilityCache.answer(for: title) {
+        case let .found(result): compatibility[id] = .some(result)
+        case .missing: compatibility[id] = .some(nil)
+        case .unreachable: compatibilityUnreachable.insert(id)
+        }
     }
 
     /// "CrossOver, bottle Steam", or the Wine build the person chose.

@@ -12,7 +12,11 @@ struct CompatibilitySection: View {
             macVersion
             switch model.compatibility[game.id] {
             case .none:
-                if showsLoading {
+                if model.compatibilityUnreachable.contains(game.id) {
+                    Text("Hangar couldn't reach AppleGamingWiki.").foregroundStyle(.secondary)
+                    Button("Try Again") { Task { await model.loadCompatibility(game.id) } }
+                        .help(String(localized: "Ask AppleGamingWiki again"))
+                } else if showsLoading {
                     HStack(spacing: Space.sm) {
                         ProgressView().controlSize(.small)
                         Text("Checking AppleGamingWiki…").foregroundStyle(.secondary)
@@ -89,7 +93,7 @@ struct CompatibilitySection: View {
     @ViewBuilder
     private var macVersion: some View {
         let stores = model.macVersions(game)
-        if model.compatibility[game.id] != nil, !hasNativeVerdict, stores.steam || stores.appStore != nil {
+        if model.compatibility[game.id] != nil || model.compatibilityUnreachable.contains(game.id), !hasNativeVerdict, stores.steam || stores.appStore != nil {
             VStack(alignment: .leading, spacing: Space.xs) {
                 LabeledContent(Compatibility.Method.native.title) {
                     Label("Mac version", systemImage: "checkmark.circle.fill")

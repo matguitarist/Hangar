@@ -785,6 +785,16 @@ Acceptance:
 - CodeWeavers' ratings aren't read: the site puts a browser check in front of programs, and Hangar doesn't pretend to be a browser. The link opens its search.
 Status: done
 
+### S-052 Suggestions from Wine's notes
+As the user, I get the graphics setting that works with Wine when the wiki's CrossOver notes are old or name none.
+Screens: game-page-wine-suggestion
+Depends: S-034, S-051
+Acceptance:
+- [unit] Wine's notes count only for the graphics backend, only when Wine's verdict is Perfect or Playable, and only when CrossOver's notes name no backend.
+- [unit] CrossOver notes that may be out of date suggest nothing.
+- [self] The sample Bloodstained suggests D3DMetal, with "AppleGamingWiki, with Wine: “…”" as the reason.
+Status: done
+
 ## Later
 
 - Open a game in MacRunner (needs a URL scheme or CLI from MacRunner).

@@ -145,3 +145,18 @@ private func day(_ text: String) throws -> Date { try Date(text + "T00:00:00Z", 
     #expect(!outdated(.crossOver, .unplayable, nil))
     #expect(!outdated(.crossOver, .perfect, old) && !outdated(.native, .unplayable, old))
 }
+
+// FIXLOG 2026-12-22: offline isn't "no page".
+@Test func aWikiThatCantBeReachedIsNotAMissingPage() async {
+    let folder = FileManager.default.temporaryDirectory.appending(path: "HangarAGW-\(UUID().uuidString)")
+    let wiki = Wiki()
+    let cache = CompatibilityCache(folder: folder, fetch: { try wiki.fetch($0) })
+    wiki.offline = true
+    #expect(await cache.answer(for: "Hollow Knight") == .unreachable)
+    wiki.offline = false
+    // Nothing was kept from the failure, so the next visit gets the page.
+    #expect(await cache.answer(for: "Hollow Knight").value?.entries.count == 5)
+    #expect(await cache.answer(for: "Pocket Racer") == .missing)
+    let saves = GameDataCache(folder: folder.appending(path: "pcgw"), fetch: { _ in throw URLError(.notConnectedToInternet) })
+    guard case .unreachable = await saves.answer(for: "Hollow Knight") else { Issue.record("expected unreachable"); return }
+}

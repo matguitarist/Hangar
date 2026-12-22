@@ -47,6 +47,12 @@ struct ContentView: View {
         } message: {
             Text("Unsaved progress in the game will be lost.")
         }
+        .alert(String(localized: "Steam didn't open in the bottle \(model.steamProblem?.bottle ?? "")"),
+               isPresented: Binding(get: { model.steamProblem != nil }, set: { if !$0 { model.steamProblem = nil } })) {
+            Button("OK") {}
+        } message: {
+            Text(model.steamProblem?.reason ?? "")
+        }
         .onAppear { model.undoManager = undoManager }
         .onChange(of: undoManager) { model.undoManager = undoManager }
         .task {

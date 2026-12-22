@@ -84,6 +84,20 @@ struct SnapshotPage {
         SnapshotPage(name: "game-page-old-verdict") { model in
             model.sidebar = .allGames; select(model, "Bloodstained")
         },
+        // The end shows only when another game opens.
+        SnapshotPage(name: "game-page-offline-end") { model in
+            select(model, "Kynseed"); model.scrollGamePageToEnd = true
+        },
+        SnapshotPage(name: "game-page-wine-suggestion") { model in
+            select(model, "Bloodstained")
+            // Another backend than the one Wine's notes name (on the test copy), so the suggestion shows.
+            if let id = model.selectedGameID, let bottle = model.game(id)?.bottle {
+                _ = try? BottleSettings(graphics: .dxvk).write(bottle: model.bottleURL(bottle))
+            }
+        },
+        SnapshotPage(name: "game-page-offline") { model in
+            select(model, "Kynseed")
+        },
         SnapshotPage(name: "game-page-suggested") { model in
             model.scrollGamePageToEnd = false
             model.sidebar = .allGames; select(model, "Vernal Edge"); model.gamePageTab = .overview

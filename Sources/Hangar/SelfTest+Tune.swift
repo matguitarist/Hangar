@@ -105,6 +105,23 @@ extension SelfTest {
                   entries.map { $0.mayBeOutdated() } == [true, false] && entries.allSatisfy { $0.since != nil }, "\(entries.count)")
         }
 
+        // FIXLOG 2026-12-22, S-052
+        if let kynseed = find("Kynseed") {
+            await model.loadCompatibility(kynseed.id)
+            await model.loadSaveLocations(kynseed.id)
+            check("a wiki that can't be reached isn't a missing page, and is asked again", model.compatibility[kynseed.id] == nil
+                  && model.compatibilityUnreachable.contains(kynseed.id) && model.saveLocations[kynseed.id] == nil && model.savesUnreachable.contains(kynseed.id))
+        }
+        if let bloodstained = find("Bloodstained: Ritual of the Night") {
+            check("S-052 Wine's notes suggest D3DMetal when CrossOver's are old", model.suggestions(for: bloodstained).contains {
+                if case .wineNote = $0.reason { $0.change == .graphics(.d3dMetal) } else { false }
+            })
+        }
+        model.openSteam(bottle: "Steam")
+        check("Steam that can't open in a bottle says why", model.steamProblem == SteamProblem(bottle: "Steam", reason: String(localized: "CrossOver isn't installed.")),
+              String(describing: model.steamProblem))
+        model.steamProblem = nil
+
         // S-011
         if let vernal = find("Vernal Edge") {
             let mates = model.bottleMates(of: vernal).map(\.title)

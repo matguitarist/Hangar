@@ -11,7 +11,11 @@ struct SavesSection: View {
         Section {
             switch model.saveLocations[game.id] {
             case .none:
-                if showsLoading {
+                if model.savesUnreachable.contains(game.id) {
+                    Text("Hangar couldn't reach PCGamingWiki.").foregroundStyle(.secondary)
+                    Button("Try Again") { Task { await model.loadSaveLocations(game.id) } }
+                        .help(String(localized: "Ask PCGamingWiki again"))
+                } else if showsLoading {
                     HStack(spacing: Space.sm) {
                         ProgressView().controlSize(.small)
                         Text("Checking PCGamingWiki…").foregroundStyle(.secondary)

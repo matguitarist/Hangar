@@ -13,8 +13,7 @@ extension AppModel {
     /// What to change in the game's bottle, best first; empty when it isn't a CrossOver bottle or nothing applies.
     func suggestions(for game: Game) -> [SettingsSuggestion] {
         guard game.runner == .crossOver, game.options.runner == nil, let current = bottleSettings(for: game) else { return [] }
-        let notes = (compatibility[game.id] ?? nil)?.entries.first { $0.method == .crossOver }?.notes
-        return SettingsAdvice.suggestions(current: current, crossOverNotes: notes, api: gameAPI[game.id])
+        return SettingsAdvice.suggestions(current: current, compatibility: compatibility[game.id] ?? nil, api: gameAPI[game.id])
     }
 
     /// Apply Suggestions: one change to the bottle, after a snapshot.

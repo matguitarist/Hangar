@@ -260,29 +260,18 @@ public actor CompatibilityCache {
 
     /// The live wiki.
     public static let network: Fetch = { page in
-        var request = URLRequest(url: AppleGamingWiki.rawURL(page), timeoutInterval: 15)
-        request.setValue("Hangar (macOS game library)", forHTTPHeaderField: "User-Agent")
-        let (data, response) = try await URLSession.shared.data(for: request)
-        let http = response as? HTTPURLResponse
-        return try AppleGamingWiki.source(status: http?.statusCode ?? 0, contentType: http?.value(forHTTPHeaderField: "Content-Type"), data: data)
+        let answer = try await WikiRequest.data(AppleGamingWiki.rawURL(page))
+        return try AppleGamingWiki.source(status: answer.status, contentType: answer.contentType, data: answer.data)
     }
 
     /// The live wiki's title search.
     public static let networkSearch: Search = { title in
-        var request = URLRequest(url: AppleGamingWiki.searchURL(title), timeoutInterval: 15)
-        request.setValue("Hangar (macOS game library)", forHTTPHeaderField: "User-Agent")
-        let (data, response) = try await URLSession.shared.data(for: request)
-        guard (response as? HTTPURLResponse)?.statusCode == 200 else { throw URLError(.badServerResponse) }
-        return AppleGamingWiki.titles(fromSearch: data)
+        AppleGamingWiki.titles(fromSearch: try await WikiRequest.body(AppleGamingWiki.searchURL(title)))
     }
 
     /// The live wiki's page history.
     public static let networkHistory: History = { page in
-        var request = URLRequest(url: AppleGamingWiki.historyURL(page), timeoutInterval: 15)
-        request.setValue("Hangar (macOS game library)", forHTTPHeaderField: "User-Agent")
-        let (data, response) = try await URLSession.shared.data(for: request)
-        guard (response as? HTTPURLResponse)?.statusCode == 200 else { throw URLError(.badServerResponse) }
-        return data
+        try await WikiRequest.body(AppleGamingWiki.historyURL(page))
     }
 
     /// Page histories in a folder ("Page.history.json"), for tests and snapshots.
@@ -292,7 +281,15 @@ public actor CompatibilityCache {
 
     /// Page sources in a folder (Tests/Fixtures/AppleGamingWiki), for tests and snapshots.
     public static func folder(_ folder: URL) -> Fetch {
-        { page in try? String(contentsOf: folder.appending(path: "\(page).txt"), encoding: .utf8) }
+        { page in
+            try offline(page, in: folder)
+            return try? String(contentsOf: folder.appending(path: "\(page).txt"), encoding: .utf8)
+        }
+    }
+
+    /// A sample page named "Page.offline" stands for a wiki that can't be reached.
+    static func offline(_ page: String, in folder: URL) throws {
+        if FileManager.default.fileExists(atPath: folder.appending(path: "\(page).offline").path) { throw URLError(.notConnectedToInternet) }
     }
 
     func file(_ title: String) -> URL {
@@ -300,8 +297,11 @@ public actor CompatibilityCache {
     }
 
     /// The verdicts for a game, by its title. Nil when the wiki has no page for it, or offline with nothing cached.
-    public func compatibility(for title: String) async -> Compatibility? {
-        await WebCacheFile<Compatibility>(url: file(title), maxAge: Self.maxAge).value(now: now()) { [search, history] in
+    public func compatibility(for title: String) async -> Compatibility? { await answer(for: title).value }
+
+    /// The same, telling "the wiki has no page" from "the wiki couldn't be reached".
+    public func answer(for title: String) async -> WebAnswer<Compatibility> {
+        await WebCacheFile<Compatibility>(url: file(title), maxAge: Self.maxAge).answer(now: now()) { [search, history] in
             var page = AppleGamingWiki.pageName(title)
             var source = try await fetch(page)
             // Not under its exact name: the wiki's search, only for the same name written differently.

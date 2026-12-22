@@ -79,6 +79,12 @@ enum GameNotice: Equatable {
     case signInFirst(String)
 }
 
+/// Steam didn't open in a bottle.
+struct SteamProblem: Equatable {
+    var bottle: String
+    var reason: String
+}
+
 /// A file dropped or chosen that needs the "Add Windows Game" sheet.
 struct AddRequest: Identifiable, Equatable {
     let id = UUID()
@@ -181,6 +187,11 @@ final class AppModel {
     /// AppleGamingWiki's verdicts by game id: nil while loading, .some(nil) when the wiki has no page.
     var compatibility: [String: Compatibility?] = [:]
     let gameDataCache = GameDataCache(folder: Store.gameDataFolder, fetch: Store.gameDataFetch)
+    /// Games whose wiki couldn't be reached: they have no entry in `compatibility` or `saveLocations`, so the next visit asks again.
+    var compatibilityUnreachable: Set<String> = []
+    var savesUnreachable: Set<String> = []
+    /// Why Steam didn't open in a bottle, for the alert.
+    var steamProblem: SteamProblem?
     /// Where each game saves, by game id: nil while loading, .some(nil) when PCGamingWiki has no page.
     var saveLocations: [String: [SaveLocation]?] = [:]
     /// The wiki page the save paths came from, by game id.

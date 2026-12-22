@@ -67,6 +67,8 @@ struct SuggestedSettingsSection: View {
         switch suggestion.reason {
         case let .wikiNote(sentence):
             return String(localized: "AppleGamingWiki: “\(sentence)”")
+        case let .wineNote(sentence):
+            return String(localized: "AppleGamingWiki, with Wine: “\(sentence)”")
         case let .directX(version):
             let backend = if case let .graphics(b) = suggestion.change { b.title } else { "" }
             return String(localized: "PCGamingWiki lists Direct3D \(version); \(backend) usually runs that best.")

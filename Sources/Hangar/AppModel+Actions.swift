@@ -11,11 +11,18 @@ extension AppModel {
 
     /// Opens Steam in a bottle, to sign in.
     func openSteam(bottle: String) {
-        guard let plan = try? LaunchPlanner.openSteam(bottle: bottle, roots: roots) else { return }
-        let process = Process()
-        process.executableURL = plan.executable
-        process.arguments = plan.arguments
-        try? process.run()
+        do {
+            let plan = try LaunchPlanner.openSteam(bottle: bottle, roots: roots)
+            let process = Process()
+            process.executableURL = plan.executable
+            process.arguments = plan.arguments
+            try process.run()
+            log.post(.info, "Opening Steam in the bottle \(bottle)", source: "Launch")
+        } catch {
+            let reason = (error as? LaunchError)?.reason ?? error.localizedDescription
+            steamProblem = SteamProblem(bottle: bottle, reason: reason)
+            log.post(.error, "Steam didn't open in the bottle \(bottle): \(reason)", source: "Launch")
+        }
     }
 
     /// Open in Heroic: where a Heroic game's settings live (S-036). A test run records it instead.

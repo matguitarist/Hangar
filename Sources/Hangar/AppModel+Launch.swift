@@ -5,6 +5,18 @@ import ProcessKit
 import SwiftUI
 
 /// Playing: start a game, follow it until it quits, stop it, and count its playtime.
+extension LaunchError {
+    var reason: String {
+        switch self {
+        case .crossOverMissing: String(localized: "CrossOver isn't installed.")
+        case .runnerMissing: String(localized: "Its runner isn't installed anymore.")
+        case .filesMissing: String(localized: "The game's files aren't at this location anymore.")
+        case .noBottle: String(localized: "It has no bottle.")
+        case .heroicMissing: String(localized: "Heroic isn't installed.")
+        }
+    }
+}
+
 extension AppModel {
     /// Starts a game through its runner. Running and playtime then follow its own process.
     /// A Steam game in a signed-out bottle asks to sign in first, unless the person plays anyway (S-037).
@@ -21,13 +33,7 @@ extension AppModel {
         do {
             (plan, battery) = try launchPlan(for: game)
         } catch {
-            let reason = switch error {
-            case .crossOverMissing: String(localized: "CrossOver isn't installed.")
-            case .runnerMissing: String(localized: "Its runner isn't installed anymore.")
-            case .filesMissing: String(localized: "The game's files aren't at this location anymore.")
-            case .noBottle: String(localized: "It has no bottle.")
-            case .heroicMissing: String(localized: "Heroic isn't installed.")
-            }
+            let reason = error.reason
             notices[id] = .didntStart(reason)
             recordLaunch(id, .didntStart)
             log.post(.error, "\(game.title) didn't start: \(reason)", source: "Launch")

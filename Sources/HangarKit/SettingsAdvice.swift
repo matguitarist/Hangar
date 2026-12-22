@@ -44,6 +44,8 @@ public struct SettingsSuggestion: Sendable, Equatable, Identifiable {
     public enum Reason: Sendable, Equatable {
         /// A sentence of AppleGamingWiki's CrossOver notes.
         case wikiNote(String)
+        /// A sentence of its Wine notes, when Wine runs the game well: CrossOver is built on Wine.
+        case wineNote(String)
         /// PCGamingWiki's highest Direct3D version.
         case directX(Int)
     }
@@ -77,17 +79,34 @@ public enum SettingsAdvice {
     static let warnings = ["crash", "doesn't", "does not", "don't", "do not", "not ", "n't ", "black", "broken", "fail", "without",
                            "instead of", "avoid", "freez", "hang", "glitch", "error", "unplayable", "won't"]
 
+    /// The suggestions from the wiki's verdicts. A CrossOver verdict that may be out of date says nothing;
+    /// Wine's notes count only when Wine runs the game well.
+    public static func suggestions(current: BottleSettings, compatibility: Compatibility?, api: GameAPI?, now: Date = Date()) -> [SettingsSuggestion] {
+        let crossOver = compatibility?.entries.first { $0.method == .crossOver && !$0.mayBeOutdated(now: now) }
+        let wine = compatibility?.entries.first { $0.method == .wine && ($0.rating == .perfect || $0.rating == .playable) }
+        return suggestions(current: current, crossOverNotes: crossOver?.notes, wineNotes: wine?.notes, api: api)
+    }
+
+    /// The graphics backends a text recommends, each with its sentence.
+    private static func backends(in notes: String?) -> [(GraphicsBackend, String)] {
+        sentences(notes ?? "").filter { !isWarning($0) }.flatMap { sentence in
+            [GraphicsBackend.d3dMetal, .dxmt, .dxvk, .wined3d].filter { sentence.lowercased().contains($0.rawValue) }.map { ($0, sentence) }
+        }
+    }
+
+    private static func isWarning(_ sentence: String) -> Bool {
+        warnings.contains(where: sentence.lowercased().contains)
+    }
+
     /// The settings to suggest for a bottle, best first: what the wiki's notes recommend, then a rule
     /// from the game's Direct3D version. Only changes from the current settings; never "Auto already does this".
-    public static func suggestions(current: BottleSettings, crossOverNotes: String?, api: GameAPI?) -> [SettingsSuggestion] {
+    public static func suggestions(current: BottleSettings, crossOverNotes: String?, wineNotes: String? = nil, api: GameAPI?) -> [SettingsSuggestion] {
         var found: [SettingsSuggestion] = []
-        var backends: [(GraphicsBackend, String)] = []
+        let fromCrossOver = backends(in: crossOverNotes)
+        let backends = fromCrossOver.isEmpty ? backends(in: wineNotes) : fromCrossOver
         for sentence in sentences(crossOverNotes ?? "") {
             let lower = sentence.lowercased()
-            guard !warnings.contains(where: lower.contains) else { continue }
-            for backend in [GraphicsBackend.d3dMetal, .dxmt, .dxvk, .wined3d] where lower.contains(backend.rawValue) {
-                backends.append((backend, sentence))
-            }
+            guard !isWarning(sentence) else { continue }
             for (word, change) in [("msync", SettingsSuggestion.Change.msync), ("avx", .avx), ("high resolution", .highResolution), ("retina", .highResolution)]
             where lower.contains(word) && !found.contains(where: { $0.change == change }) {
                 found.append(SettingsSuggestion(change: change, reason: .wikiNote(sentence)))
@@ -95,7 +114,7 @@ public enum SettingsAdvice {
         }
         // The notes name one backend: that one. Several: they disagree, so no graphics advice from them.
         if Set(backends.map(\.0)).count == 1, let (backend, sentence) = backends.first {
-            found.insert(SettingsSuggestion(change: .graphics(backend), reason: .wikiNote(sentence)), at: 0)
+            found.insert(SettingsSuggestion(change: .graphics(backend), reason: fromCrossOver.isEmpty ? .wineNote(sentence) : .wikiNote(sentence)), at: 0)
         } else if backends.isEmpty, let version = api?.direct3D.max(), let backend = backend(forDirectX: version) {
             found.insert(SettingsSuggestion(change: .graphics(backend), reason: .directX(version)), at: 0)
         }
