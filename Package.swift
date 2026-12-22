@@ -16,7 +16,7 @@ let package = Package(
         // Steam's libraries, games, sign-in and store details, shared by my apps.
         .package(url: "https://github.com/matguitarist/SteamKit", from: "0.2.0"),
         // Controllers, their buttons' names and icons, shared by my apps.
-        .package(url: "https://github.com/matguitarist/ControllerKit", from: "0.4.0"),
+        .package(url: "https://github.com/matguitarist/ControllerKit", from: "0.8.0"),
         // Covers stored as small HEIC and decoded off the main thread, shared by my apps.
         .package(url: "https://github.com/matguitarist/PictureKit", from: "0.4.0"),
     ],

@@ -29,3 +29,7 @@ Rule: a scan says what is on disk, not what the person did; it may hide an entry
 ## 2026-12-21 A night asleep counted as playtime
 A session's length was the time between two dates, so a Mac put to sleep with a game open added the whole night. Quitting Hangar during a game lost the session altogether. Sessions now use the Mac's uptime, which stands still during sleep, and quitting counts the games still running. `timeAsleepIsntPlaytime` covers it.
 Rule: measure how long something ran with a clock that stops during sleep; keep dates for when it happened.
+
+## 2026-12-21 The hint bar could name the wrong button on a Switch pad
+Couch mode showed the bottom button as Play on every controller. On a Switch or 8BitDo pad that button is B, while Hangar read GameController's A, which can be the one on the right. Buttons and hints now both come from ControllerKit's `ButtonLayout` and `ControllerButton.inputs(of:)`, so A plays on every pad and the bar says so. The self-test checks the hints; no Switch pad was at hand to try.
+Rule: what a screen says a button does and what the app reads come from the same mapping.

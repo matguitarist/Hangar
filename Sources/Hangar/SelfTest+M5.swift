@@ -1,4 +1,5 @@
 import AppTestKit
+import ControllerKit
 import Foundation
 import HangarKit
 
@@ -30,6 +31,11 @@ extension SelfTest {
             for event in mapper.step(state, now: now) + mapper.step(GamepadState(), now: now.addingTimeInterval(0.05)) { model.gamepad(event) }
             now.addTimeInterval(0.1)
         }
+        func plays(on family: ControllerFamily) -> String? {
+            CouchHints.controller(family).first.map { $0.button.name(on: family) }
+        }
+        check("S-029 the hint bar says A plays on Xbox and Switch pads", plays(on: .xbox) == "A" && plays(on: .nintendo) == "A",
+              "\(plays(on: .xbox) ?? "none"), \(plays(on: .nintendo) ?? "none")")
         press(GamepadState(menu: true))
         check("S-029 the menu button opens couch mode", model.couchMode)
         let before = model.couch.selected

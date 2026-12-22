@@ -16,7 +16,7 @@ struct CouchHints: View {
                     Text("Move").font(.title3)
                 }
                 .accessibilityElement(children: .combine)
-                ForEach(Self.controller, id: \.label) { hint in
+                ForEach(Self.controller(controller.family), id: \.label) { hint in
                     HStack(spacing: Space.sm) {
                         ControllerButtonIcon(hint.button, on: controller.family, height: Space.xl)
                         Text(hint.label).font(.title3)
@@ -47,10 +47,12 @@ struct CouchHints: View {
     struct Hint { let key: String; let label: String }
     struct PadHint { let button: ControllerButton; let label: String }
 
-    static var controller: [PadHint] {
-        [PadHint(button: .bottom, label: String(localized: "Play")),
-         PadHint(button: .top, label: String(localized: "Details")),
-         PadHint(button: .right, label: String(localized: "Back"))]
+    /// The buttons ControllerCenter reads on this kind of controller.
+    static func controller(_ family: ControllerFamily) -> [PadHint] {
+        let layout = ButtonLayout.native(for: family)
+        return [PadHint(button: layout.confirm, label: String(localized: "Play")),
+                PadHint(button: .top, label: String(localized: "Details")),
+                PadHint(button: layout.back, label: String(localized: "Back"))]
     }
 
     static var keyboard: [Hint] {

@@ -584,6 +584,7 @@ Depends: S-028
 Acceptance:
 - [self] Simulated controller input moves the selection and launches.
 - [unit] The D-pad and left stick map to moves with a repeat delay; A plays, B leaves, Y shows details, menu button opens couch mode.
+- [self] A plays and B goes back where the controller's own console puts them: at the bottom on an Xbox pad, on the right on a Switch or 8BitDo pad.
 - [manual] A DualSense and an Xbox pad both work. Not run yet: needs a person with a controller at the Mac.
 UX:
 - Flow: a controller connects → "Controller connected" for a moment → D-pad moves, A plays, Y shows the game's details, B goes back; the Home/menu button opens couch mode from anywhere in Hangar; when the game quits, Hangar comes to the front in couch mode

@@ -32,6 +32,24 @@ final class ControllerCenter {
         connected(announce: false)
     }
 
+    /// The inputs couch mode reads on one controller, found once per controller.
+    struct Buttons {
+        let controller: GCController
+        let play, back, details: GCControllerButtonInput?
+
+        /// Where its own console puts them: A plays on every pad, at the bottom on Xbox, on the right on Switch.
+        init(_ controller: GCController) {
+            let layout = ButtonLayout.native(for: .detect(name: controller.vendorName, category: controller.productCategory))
+            let inputs = ControllerButton.inputs(of: controller)
+            func input(_ button: ControllerButton) -> GCControllerButtonInput? { inputs.first { $0.button == button }?.input }
+            self.controller = controller
+            play = input(layout.confirm)
+            back = input(layout.back)
+            details = input(.top)
+        }
+    }
+    @ObservationIgnored private var buttons: Buttons?
+
     private var pad: GCExtendedGamepad? {
         GCController.current?.extendedGamepad ?? GCController.controllers().lazy.compactMap(\.extendedGamepad).first
     }
@@ -40,6 +58,7 @@ final class ControllerCenter {
         guard let pad else {
             timer?.invalidate()
             timer = nil
+            buttons = nil
             return
         }
         if announce {
@@ -55,9 +74,12 @@ final class ControllerCenter {
     }
 
     private func poll() {
-        guard NSApp.isActive, let pad else { return }
+        guard NSApp.isActive, let pad, let controller = pad.controller else { return }
+        let buttons = buttons.flatMap { $0.controller === controller ? $0 : nil } ?? Buttons(controller)
+        self.buttons = buttons
         var state = GamepadState(stickX: pad.leftThumbstick.xAxis.value, stickY: pad.leftThumbstick.yAxis.value,
-                                 a: pad.buttonA.isPressed, b: pad.buttonB.isPressed, y: pad.buttonY.isPressed,
+                                 a: buttons.play?.isPressed == true, b: buttons.back?.isPressed == true,
+                                 y: buttons.details?.isPressed == true,
                                  menu: pad.buttonMenu.isPressed || pad.buttonHome?.isPressed == true)
         if pad.dpad.left.isPressed { state.dpad = .left }
         else if pad.dpad.right.isPressed { state.dpad = .right }
