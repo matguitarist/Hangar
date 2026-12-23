@@ -79,9 +79,9 @@ enum GameNotice: Equatable {
     case signInFirst(String)
 }
 
-/// Steam didn't open in a bottle.
-struct SteamProblem: Equatable {
-    var bottle: String
+/// Something the person asked for didn't happen, and why: shown as an alert.
+struct ActionProblem: Equatable {
+    var title: String
     var reason: String
 }
 
@@ -190,8 +190,10 @@ final class AppModel {
     /// Games whose wiki couldn't be reached: they have no entry in `compatibility` or `saveLocations`, so the next visit asks again.
     var compatibilityUnreachable: Set<String> = []
     var savesUnreachable: Set<String> = []
-    /// Why Steam didn't open in a bottle, for the alert.
-    var steamProblem: SteamProblem?
+    /// What didn't happen and why, for the alert.
+    var problem: ActionProblem?
+    /// Bottles with a program open, Steam included, as last looked at while a page that needs it shows.
+    var openBottles: Set<String> = []
     /// Where each game saves, by game id: nil while loading, .some(nil) when PCGamingWiki has no page.
     var saveLocations: [String: [SaveLocation]?] = [:]
     /// The wiki page the save paths came from, by game id.

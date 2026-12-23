@@ -47,9 +47,11 @@ public struct SnapshotStore: Sendable {
 
     /// Saves the game's options and its bottle's files (and any others a change will touch).
     /// When nothing changed since the last snapshot, returns that one instead of making a new one.
+    /// `keeping` is a snapshot about to be restored: making room for this one never removes it.
+    /// Throws when a file is there but can't be read: noted as missing, a restore would delete it.
     @discardableResult
     public func take(_ game: Game, bottle: URL?, extraFiles: [String] = [], reason: SettingsSnapshot.Reason, detail: String? = nil,
-                     runner: String? = nil, now: Date = Date()) throws -> SettingsSnapshot {
+                     runner: String? = nil, keeping: SettingsSnapshot.ID? = nil, now: Date = Date()) throws -> SettingsSnapshot {
         let fm = FileManager.default
         let paths = bottle == nil ? [] : Array(Set(Self.bottleFiles + extraFiles)).sorted()
         var hasher = SHA256()
@@ -57,7 +59,8 @@ public struct SnapshotStore: Sendable {
         var contents: [String: Data] = [:]
         for path in paths {
             let url = bottle!.appending(path: path)
-            if let data = fm.contents(atPath: url.path) {
+            if fm.fileExists(atPath: url.path) {
+                let data = try Data(contentsOf: url)
                 files.append(.init(path: path, existed: true))
                 contents[path] = data
                 hasher.update(data: Data(path.utf8)); hasher.update(data: data)
@@ -80,7 +83,7 @@ public struct SnapshotStore: Sendable {
             try data.write(to: target)
         }
         try save(snapshot)
-        prune(game.id)
+        prune(game.id, keeping: keeping)
         return snapshot
     }
 
@@ -127,11 +130,11 @@ public struct SnapshotStore: Sendable {
         try save(s)
     }
 
-    /// Keeps the newest snapshots and every working one.
-    func prune(_ gameID: String) {
+    /// Keeps the newest snapshots, every working one, and the one about to be restored.
+    func prune(_ gameID: String, keeping: SettingsSnapshot.ID? = nil) {
         let all = list(gameID)
         guard all.count > Self.keep else { return }
-        for old in all.dropFirst(Self.keep) where old.worked == nil {
+        for old in all.dropFirst(Self.keep) where old.worked == nil && old.id != keeping {
             try? FileManager.default.removeItem(at: gameFolder(gameID).appending(path: old.id.uuidString))
         }
     }

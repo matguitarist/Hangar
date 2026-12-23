@@ -36,7 +36,7 @@ extension AppModel {
         case let .signedOut(bottle):
             openSteam(bottle: bottle)
         case let .neverBackedUp(id):
-            _ = await backUpSaves(id, reason: .byHand)
+            await backUpNow(id)
         }
         await checkHealth(loadSaves: false)
     }

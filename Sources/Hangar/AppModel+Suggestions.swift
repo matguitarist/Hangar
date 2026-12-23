@@ -22,13 +22,13 @@ extension AppModel {
         let list = suggestions(for: game)
         guard !list.isEmpty else { return }
         for suggestion in list { settings = suggestion.applied(to: settings) }
-        changeBottleSettings(id, to: settings)
+        guard changeBottleSettings(id, to: settings) else { return }
         if let before = snapshotList(id).first { suggestionState[id] = .applied(before) }
         log.post(.info, "Applied the suggested settings for \(game.title): \(list.map(\.id).joined(separator: ", "))", source: "Settings")
     }
 
     func undoSuggestions(_ id: String) {
-        if case let .applied(snapshot) = suggestionState[id] { restore(snapshot) }
+        if case let .applied(snapshot) = suggestionState[id], !restore(snapshot) { return }
         suggestionState[id] = .dismissed
     }
 }

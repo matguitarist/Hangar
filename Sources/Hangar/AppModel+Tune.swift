@@ -22,9 +22,26 @@ extension AppModel {
         return BottleSettings.read(bottle: bottleURL(bottle))
     }
 
-    /// True while a game in the bottle runs: Wine would write over a changed registry when it quits.
+    /// True while a game or another program, such as Steam, is open in the bottle: Wine would write over a
+    /// changed registry when it quits. For views: it's as fresh as the last look (`followsOpenBottles`).
     func bottleIsBusy(_ name: String) -> Bool {
-        running.keys.contains { game($0)?.bottle == name }
+        openBottles.contains(name) || running.keys.contains { game($0)?.bottle == name }
+    }
+
+    /// The same, looked up now: before changing a bottle.
+    func bottleIsBusyNow(_ name: String) -> Bool {
+        if WineServer.isRunning(bottleURL(name)) { openBottles.insert(name) } else { openBottles.remove(name) }
+        return bottleIsBusy(name)
+    }
+
+    func lookAtBottles() async {
+        let bottles = Set(library.games.filter { $0.runner == .crossOver }.compactMap(\.bottle)).map { ($0, bottleURL($0)) }
+        let open = await Task.detached { Set(bottles.filter { WineServer.isRunning($0.1) }.map(\.0)) }.value
+        if open != openBottles { openBottles = open }
+    }
+
+    func busyReason(_ bottle: String) -> String {
+        String(localized: "Quit what is open in the bottle \(bottle) first, such as Steam or a game.")
     }
 
     /// The other games in a game's bottle, which a settings change would change too.
@@ -37,7 +54,8 @@ extension AppModel {
     /// Copies a game's bottle and moves the game to the copy, so its settings change it alone.
     /// The other games found in the copy stay out of the library (Settings › Removed Games).
     func giveOwnBottle(_ id: String) async {
-        guard let game = game(id), let bottle = game.bottle, !bottleIsBusy(bottle) else { return }
+        guard let game = game(id), let bottle = game.bottle else { return }
+        if bottleIsBusyNow(bottle) { notices[id] = .didntCopy(busyReason(bottle)); return }
         let name = BottleCopy.name(for: game.title, from: bottle, in: roots.bottles)
         copyingBottle = id
         defer { copyingBottle = nil }
@@ -83,18 +101,33 @@ extension AppModel {
         change(&library.games[index].options)
     }
 
-    /// Writes a bottle's settings, for a game's Settings tab.
-    func changeBottleSettings(_ id: String, to settings: BottleSettings) {
-        guard let game = game(id), let bottle = game.bottle, !bottleIsBusy(bottle) else { return }
-        takeSnapshot(id, reason: .settings)
+    /// Writes a bottle's settings, for a game's Settings tab. False when it couldn't: an alert says why.
+    @discardableResult
+    func changeBottleSettings(_ id: String, to settings: BottleSettings) -> Bool {
+        guard let game = game(id), let bottle = game.bottle else { return false }
+        // The Settings tab reads the bottle again either way, so a switch never shows a change that didn't happen.
+        defer { settingsGeneration += 1 }
+        let title = String(localized: "Hangar couldn't change the settings of \(game.title)")
+        if bottleIsBusyNow(bottle) {
+            problem = ActionProblem(title: title, reason: busyReason(bottle))
+            return false
+        }
+        do {
+            try saveSnapshot(game, reason: .settings)
+        } catch {
+            problem = ActionProblem(title: title, reason: noSnapshotReason(error))
+            return false
+        }
         do {
             let changed = try settings.write(bottle: bottleURL(bottle))
             if !changed.isEmpty {
                 log.post(.info, "Changed the settings of the bottle \(bottle) for \(game.title): graphics \(settings.graphics.title), MSync \(settings.msync), high resolution \(settings.highResolution), MetalFX \(settings.metalFX), AVX \(settings.avx)", source: "Settings")
             }
+            return true
         } catch {
+            problem = ActionProblem(title: title, reason: error.localizedDescription)
             log.post(.error, "Can't change the settings of the bottle \(bottle): \(error.localizedDescription)", source: "Settings")
+            return false
         }
-        settingsGeneration += 1
     }
 }

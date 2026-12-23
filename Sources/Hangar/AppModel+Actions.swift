@@ -20,7 +20,7 @@ extension AppModel {
             log.post(.info, "Opening Steam in the bottle \(bottle)", source: "Launch")
         } catch {
             let reason = (error as? LaunchError)?.reason ?? error.localizedDescription
-            steamProblem = SteamProblem(bottle: bottle, reason: reason)
+            problem = ActionProblem(title: String(localized: "Steam didn't open in the bottle \(bottle)"), reason: reason)
             log.post(.error, "Steam didn't open in the bottle \(bottle): \(reason)", source: "Launch")
         }
     }

@@ -46,8 +46,7 @@ extension AppModel {
         case let .useGraphics(backend):
             guard var settings = bottleSettings(for: game) else { return }
             settings.graphics = backend
-            changeBottleSettings(id, to: settings)
-            notices[id] = nil
+            if changeBottleSettings(id, to: settings) { notices[id] = nil }
         case .openCrossOver:
             guard let app = roots.crossOverApp else { return }
             if Store.isOverridden { openedURLs.append(app); return }

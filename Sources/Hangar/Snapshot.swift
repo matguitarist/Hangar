@@ -17,9 +17,13 @@ enum Snapshot {
         guard let run = SnapshotRun.requested(layoutData: { GridProbes.shared.layoutData(window: $0) }) else { return }
         Task {
             await run.start()
-            let sheets: Set<String> = ["add-game", "snapshots", "recipe-preview", "share-recipe", "backups"]
+            let sheets: Set<String> = ["add-game", "snapshots", "recipe-preview", "share-recipe", "backups", "alert", "backups-alert"]
             await run.shootPages(SnapshotPage.all.map(\.name), settle: { sheets.contains($0) ? .seconds(1.2) : nil }) { name in
                 // A sheet the page before opened closes first, so it is gone from this shot.
+                if model.problem != nil {
+                    model.problem = nil
+                    await run.pause(.seconds(0.5))
+                }
                 if model.addRequest != nil || model.showsSnapshots != nil || model.previewingRecipe != nil || model.showsBackups != nil {
                     model.addRequest = nil
                     model.showsSnapshots = nil
@@ -70,6 +74,9 @@ struct SnapshotPage {
         model.gamePageTab = .overview
         model.scrollGamePageToEnd = false
     }
+
+    /// Steam open in the sample bottle, for the page that shows it.
+    static var sampleServer: SampleWineServer?
 
     static let all: [SnapshotPage] = [
         SnapshotPage(name: "library") { model in
@@ -206,6 +213,26 @@ struct SnapshotPage {
                 }
                 model.showsBackups = id
             }
+        },
+        SnapshotPage(name: "backups-alert") { model in
+            model.sidebar = .allGames; select(model, "Hollow Knight")
+            model.showsBackups = model.selectedGameID
+            let reason = CocoaError(.fileWriteOutOfSpace).localizedDescription
+            model.problem = ActionProblem(title: String(localized: "Hangar couldn't restore the saves of \(model.selectedGame?.title ?? "")"),
+                                          reason: String(localized: "Hangar couldn't back up the current saves first, so it changed nothing. \(reason)"))
+        },
+        SnapshotPage(name: "bottle-open") { model in
+            model.runnerUpdates = []
+            model.running = [:]
+            model.sidebar = .allGames; select(model, "Kynseed"); model.gamePageTab = .settings
+            sampleServer = SampleWineServer(bottle: model.bottleURL("Steam"))
+            Task { await model.lookAtBottles() }
+        },
+        SnapshotPage(name: "alert") { model in
+            sampleServer?.quit(); sampleServer = nil
+            model.sidebar = .allGames; select(model, "Kynseed"); model.gamePageTab = .settings
+            model.problem = ActionProblem(title: String(localized: "Hangar couldn't change the settings of \("Kynseed")"),
+                                          reason: BottleFileError.unreadable("user.reg").localizedDescription)
         },
         SnapshotPage(name: "game-page-crash") { model in
             model.scrollGamePageToEnd = false

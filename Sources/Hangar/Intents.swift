@@ -67,12 +67,13 @@ nonisolated enum IntentError: Error, CustomLocalizedStringResourceConvertible {
     case didntStart(String)
     case notRunning(String)
     case noSaves(String)
+    case didntBackUp(String)
 
     var localizedStringResource: LocalizedStringResource {
         switch self {
         case .notReady: "Hangar is still opening. Try again in a moment."
         case .gameMissing: "That game isn't in the library anymore."
-        case let .didntStart(reason): "\(reason)"
+        case let .didntStart(reason), let .didntBackUp(reason): "\(reason)"
         case let .notRunning(title): "\(title) isn't running."
         case let .noSaves(title): "Hangar doesn't know where \(title) keeps its saves."
         }
@@ -154,7 +155,9 @@ struct BackUpSavesIntent: AppIntent {
     func perform() async throws -> some IntentResult & ProvidesDialog {
         let model = try IntentModel.current()
         guard let entry = model.game(game.id) else { throw IntentError.gameMissing }
-        if await model.backUpSaves(entry.id, reason: .byHand) != nil {
+        let backup: SaveBackup?
+        do { backup = try await model.copySaves(entry.id, reason: .byHand) } catch { throw IntentError.didntBackUp(error.localizedDescription) }
+        if backup != nil {
             return .result(dialog: "Backed up the saves of \(entry.title).")
         }
         // Nothing copied: the saves are unchanged since the last backup, or unknown.

@@ -21,7 +21,7 @@ extension AppModel {
     /// Why the recipe can't be applied now, or nil.
     func recipeProblem(_ recipe: Recipe, game: Game) -> String? {
         guard let bottle = game.bottle else { return nil }
-        if bottleIsBusy(bottle) { return String(localized: "Quit the games in the bottle \(bottle) first.") }
+        if bottleIsBusy(bottle) { return busyReason(bottle) }
         do {
             try recipe.check(game: game, bottle: bottleURL(bottle))
         } catch {
@@ -35,23 +35,43 @@ extension AppModel {
         return nil
     }
 
-    /// Saves a snapshot, then writes the recipe into the game's bottle.
-    func applyRecipe(_ id: String) {
-        guard let game = game(id), let recipe = recipe(for: game), let name = game.bottle,
-              recipeProblem(recipe, game: game) == nil else { return }
+    /// Saves a snapshot, then writes the recipe into the game's bottle. False when it couldn't: an alert says why.
+    @discardableResult
+    func applyRecipe(_ id: String) -> Bool {
+        guard let game = game(id), let recipe = recipe(for: game), let name = game.bottle else { return false }
+        let title = String(localized: "Hangar couldn't apply the recommended setup to \(game.title)")
+        _ = bottleIsBusyNow(name)
+        if let reason = recipeProblem(recipe, game: game) {
+            problem = ActionProblem(title: title, reason: reason)
+            return false
+        }
         let bottle = bottleURL(name)
-        guard let snapshot = takeSnapshot(id, reason: .recipe, extraFiles: recipe.touchedFiles(game: game, bottle: bottle), detail: recipe.title) else { return }
+        let snapshot: SettingsSnapshot
+        do {
+            snapshot = try saveSnapshot(game, reason: .recipe, extraFiles: recipe.touchedFiles(game: game, bottle: bottle), detail: recipe.title)
+        } catch {
+            problem = ActionProblem(title: title, reason: noSnapshotReason(error))
+            return false
+        }
+        defer { settingsGeneration += 1 }
         do {
             let options = try recipe.apply(to: game, bottle: bottle)
             setOptions(id) { $0 = options }
             recipeUndo[id] = snapshot
             log.post(.info, "Applied the recipe \(recipe.id) to \(game.title) in the bottle \(name)", source: "Recipes")
+            return true
         } catch {
-            // Put back whatever was written before the failure.
-            _ = try? snapshots.restore(snapshot, bottle: bottle)
             log.post(.error, "Can't apply the recipe \(recipe.id) to \(game.title): \(error.localizedDescription)", source: "Recipes")
+            // Put back whatever was written before the failure.
+            do {
+                _ = try snapshots.restore(snapshot, bottle: bottle)
+                problem = ActionProblem(title: title, reason: String(localized: "\(error.localizedDescription) The bottle is as it was before."))
+            } catch let second {
+                log.post(.error, "Can't put the bottle \(name) back: \(second.localizedDescription)", source: "Recipes")
+                problem = ActionProblem(title: title, reason: String(localized: "\(error.localizedDescription) Some files changed: restore the newest snapshot in Settings › Snapshots."))
+            }
+            return false
         }
-        settingsGeneration += 1
     }
 
     /// The game's setup as a recipe: settings only, never paths or the user name.
@@ -84,7 +104,6 @@ extension AppModel {
     /// Puts back every file the recipe changed, and the game's options.
     func undoRecipe(_ id: String) {
         guard let snapshot = recipeUndo[id] else { return }
-        restore(snapshot)
-        recipeUndo[id] = nil
+        if restore(snapshot) { recipeUndo[id] = nil }
     }
 }

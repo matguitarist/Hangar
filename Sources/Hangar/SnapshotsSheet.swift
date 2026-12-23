@@ -37,24 +37,28 @@ struct SnapshotsSheet: View {
             // As tall as its rows, up to a point: no empty stripes under a short list.
             .frame(height: list.isEmpty ? 200 : min(280, CGFloat(list.count) * 54 + 4))
             .padding(Space.xl)
+            let busy = game.flatMap(\.bottle).map(model.bottleIsBusy) == true
             HStack {
                 Spacer()
                 Button("Done") { dismiss() }
                     .keyboardShortcut(.cancelAction)
                 Button("Restore…") { confirming = list.first { $0.id == selection } }
                     .keyboardShortcut(.defaultAction)
-                    .disabled(selection == nil || game.flatMap(\.bottle).map(model.bottleIsBusy) == true)
+                    .disabled(selection == nil || busy)
+                    .help(busy ? String(localized: "Quit what is open in this bottle first, such as Steam") : String(localized: "Put these settings back"))
             }
             .padding([.horizontal, .bottom], Space.xl)
         }
         .frame(width: 480)
         .noInitialFocus()
+        .followsOpenBottles()
+        .problemAlert()
         .onAppear { selection = list.first(where: { $0.worked != nil })?.id ?? list.first?.id }
         .confirmationDialog(String(localized: "Restore the snapshot from \(confirming?.date.formatted(date: .abbreviated, time: .shortened) ?? "")?"),
                             isPresented: Binding(get: { confirming != nil }, set: { if !$0 { confirming = nil } })) {
             Button("Restore") {
-                if let snapshot = confirming { model.restore(snapshot) }
-                dismiss()
+                // After a failure the sheet stays, with the alert over it.
+                if let snapshot = confirming, model.restore(snapshot) { dismiss() }
             }
             Button("Cancel", role: .cancel) {}
         } message: {

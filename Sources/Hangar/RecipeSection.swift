@@ -78,8 +78,7 @@ struct RecipeSheet: View {
                 Button("Cancel") { dismiss() }
                     .keyboardShortcut(.cancelAction)
                 Button("Apply Setup") {
-                    model.applyRecipe(gameID)
-                    dismiss()
+                    if model.applyRecipe(gameID) { dismiss() }
                 }
                 .keyboardShortcut(.defaultAction)
                 .disabled(recipe == nil || problem != nil)
@@ -88,5 +87,7 @@ struct RecipeSheet: View {
         .padding(Space.xl)
         .frame(width: 480)
         .noInitialFocus()
+        .followsOpenBottles()
+        .problemAlert()
     }
 }

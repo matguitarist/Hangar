@@ -118,9 +118,9 @@ extension SelfTest {
             })
         }
         model.openSteam(bottle: "Steam")
-        check("Steam that can't open in a bottle says why", model.steamProblem == SteamProblem(bottle: "Steam", reason: String(localized: "CrossOver isn't installed.")),
-              String(describing: model.steamProblem))
-        model.steamProblem = nil
+        check("Steam that can't open in a bottle says why", model.problem == ActionProblem(title: String(localized: "Steam didn't open in the bottle \("Steam")"), reason: String(localized: "CrossOver isn't installed.")),
+              String(describing: model.problem))
+        model.problem = nil
 
         // S-011
         if let vernal = find("Vernal Edge") {

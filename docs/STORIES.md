@@ -174,6 +174,8 @@ Acceptance:
 - [unit] Each setting reads and writes the matching key in `cxbottle.conf` [EnvironmentVariables] and leaves the rest of the file byte for byte. (High Resolution Mode is Wine's `RetinaMode` in the bottle's `user.reg`, written the same way.)
 - [self] Changing a setting writes it, and the game page shows the new value after a reload.
 - [live] A copied bottle launched after the change uses the chosen backend (Metal HUD names it). Not run yet: needs a person at the Mac.
+- [self] While Steam or another program is open in the bottle, its settings are locked and say why.
+- [manual] With CrossOver's own Steam open in a bottle, the settings lock, and unlock once it quits. Not run yet: needs a person at the Mac.
 UX:
 - Flow: select a game → game page › Settings → change Graphics or a switch → written to the bottle at once, the tab reads it back; a game in the bottle running: the section is dimmed with "Quit the games in this bottle to change its settings."
 - Surface: the game page's Settings tab in the inspector (details of the selection), a segmented "Overview | Settings" at its top

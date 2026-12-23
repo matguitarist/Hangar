@@ -42,6 +42,7 @@ extension SelfTest {
             await achievementChecks(model)
             await m7Checks(model)
             await m8Checks(model)
+            await safetyChecks(model)
         }
     }
 

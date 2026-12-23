@@ -23,6 +23,7 @@ struct GamePage: View {
                 case .settings: GameSettingsView(game: game)
                 }
             }
+            .followsOpenBottles()
         } else {
             ContentUnavailableView("Select a game to see its details", systemImage: "gamecontroller")
         }

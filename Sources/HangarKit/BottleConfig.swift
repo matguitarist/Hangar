@@ -78,6 +78,13 @@ public struct RegFile: Sendable, Equatable {
         RegFile(text: try String(contentsOf: url, encoding: .utf8))
     }
 
+    /// The registry to change and write back: a new one only when the bottle has none. A file that is there but
+    /// can't be read is never replaced, because it holds everything the bottle's programs saved.
+    public static func readToChange(_ url: URL) throws -> RegFile {
+        guard FileManager.default.fileExists(atPath: url.path) else { return RegFile(text: "WINE REGISTRY Version 2\n") }
+        do { return try read(url) } catch { throw BottleFileError.unreadable(url.lastPathComponent) }
+    }
+
     public func write(to url: URL) throws {
         try Data(text.utf8).write(to: url, options: .atomic)
     }
@@ -140,6 +147,17 @@ public struct RegFile: Sendable, Equatable {
 
     public mutating func setString(_ name: String, _ value: String?, in key: String) {
         set(name, raw: value.map { "\"\($0)\"" }, in: key)
+    }
+}
+
+/// Why a bottle's files weren't changed.
+public enum BottleFileError: LocalizedError, Equatable {
+    case unreadable(String)
+
+    public var errorDescription: String? {
+        switch self {
+        case let .unreadable(file): String(localized: "Hangar can't read the bottle's file \(file), so it left it alone.", bundle: .main)
+        }
     }
 }
 
@@ -212,15 +230,16 @@ public struct BottleSettings: Sendable, Equatable, Codable {
         flag("WINEMSYNC", msync, current.msync)
         flag("D3DM_ENABLE_METALFX", metalFX, current.metalFX)
         flag("ROSETTA_ADVERTISE_AVX", avx, current.avx)
+        // Both files are read before either is written, so a bottle is never left half changed.
+        let regURL = Self.userReg(bottle)
+        var reg = highResolution == current.highResolution ? nil : try RegFile.readToChange(regURL)
         if conf != before {
             try conf.write(to: confURL)
             changed.append(confURL)
         }
-        if highResolution != current.highResolution {
-            let regURL = Self.userReg(bottle)
-            var reg = (try? RegFile.read(regURL)) ?? RegFile(text: "WINE REGISTRY Version 2\n")
-            reg.setString("RetinaMode", highResolution ? "y" : "n", in: Self.macDriver)
-            try reg.write(to: regURL)
+        if reg != nil {
+            reg?.setString("RetinaMode", highResolution ? "y" : "n", in: Self.macDriver)
+            try reg?.write(to: regURL)
             changed.append(regURL)
         }
         return changed

@@ -42,7 +42,8 @@ public struct SaveBackupStore: Sendable {
         return names.compactMap { name in
             (try? Data(contentsOf: dir.appending(path: "\(name)/backup.json"))).flatMap { try? decoder.decode(SaveBackup.self, from: $0) }
         }
-        .sorted { $0.date > $1.date }
+        // By folder name, which has the milliseconds: the saved date stops at the second.
+        .sorted { $0.id > $1.id }
     }
 
     /// The folder holding one backup's files.
@@ -51,8 +52,9 @@ public struct SaveBackupStore: Sendable {
     }
 
     /// Copies the saves. Nil when there is nothing to copy, or nothing changed since the last backup.
+    /// `keeping` is a backup about to be restored: making room for this one never removes it.
     @discardableResult
-    public func backUp(_ gameID: String, saves: [URL], reason: SaveBackup.Reason, now: Date = Date()) throws -> SaveBackup? {
+    public func backUp(_ gameID: String, saves: [URL], reason: SaveBackup.Reason, keeping: SaveBackup.ID? = nil, now: Date = Date()) throws -> SaveBackup? {
         let fm = FileManager.default
         let saves = saves.filter { fm.fileExists(atPath: $0.path) }
         guard !saves.isEmpty else { return nil }
@@ -78,7 +80,7 @@ public struct SaveBackupStore: Sendable {
             try encoder.encode(backup).write(to: staging.appending(path: "backup.json"), options: .atomic)
             // Only a whole copy becomes a backup.
             try fm.moveItem(at: staging, to: target)
-            prune(gameID)
+            prune(gameID, keeping: keeping)
             return backup
         } catch {
             try? fm.removeItem(at: staging)
@@ -90,13 +92,18 @@ public struct SaveBackupStore: Sendable {
     public func restore(_ backup: SaveBackup, gameID: String) throws {
         let fm = FileManager.default
         let dir = location(of: backup, gameID: gameID)
+        var ready: [(incoming: URL, target: URL)] = []
+        // Whatever isn't in its place at the end goes: nothing once all went well.
+        defer { for (incoming, _) in ready where fm.fileExists(atPath: incoming.path) { try? fm.removeItem(at: incoming) } }
+        // Copy everything beside its place first, so a failed copy leaves every current save as it is.
         for item in backup.items {
-            let source = dir.appending(path: item.stored)
             let target = URL(fileURLWithPath: item.source)
             try fm.createDirectory(at: target.deletingLastPathComponent(), withIntermediateDirectories: true)
-            // Copy beside it first, so a failed copy leaves the current save in place.
             let incoming = target.deletingLastPathComponent().appending(path: ".hangar-restore-\(UUID().uuidString)")
-            try fm.copyItem(at: source, to: incoming)
+            ready.append((incoming, target))
+            try fm.copyItem(at: dir.appending(path: item.stored), to: incoming)
+        }
+        for (incoming, target) in ready {
             if fm.fileExists(atPath: target.path) {
                 _ = try fm.replaceItemAt(target, withItemAt: incoming)
             } else {
@@ -105,9 +112,9 @@ public struct SaveBackupStore: Sendable {
         }
     }
 
-    /// Keeps the last ten backups of a game.
-    func prune(_ gameID: String) {
-        for old in list(gameID).dropFirst(Self.keep) {
+    /// Keeps the last ten backups of a game, and the one about to be restored.
+    func prune(_ gameID: String, keeping: SaveBackup.ID? = nil) {
+        for old in list(gameID).dropFirst(Self.keep) where old.id != keeping {
             try? FileManager.default.removeItem(at: location(of: old, gameID: gameID))
         }
     }

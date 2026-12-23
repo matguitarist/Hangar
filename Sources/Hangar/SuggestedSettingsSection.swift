@@ -34,12 +34,12 @@ struct SuggestedSettingsSection: View {
                 HStack(spacing: Space.sm) {
                     Button("Apply Suggestions") { model.applySuggestions(game.id) }
                         .disabled(busy)
-                        .help(busy ? String(localized: "Quit the games in this bottle first")
+                        .help(busy ? String(localized: "Quit what is open in this bottle first, such as Steam")
                               : String(localized: "A snapshot is saved first, so you can go back"))
                     Button("Not Now") { model.suggestionState[game.id] = .dismissed }
                 }
                 if busy {
-                    Text("Quit the games in this bottle first").font(.callout).foregroundStyle(.secondary)
+                    Text("Quit what is open in this bottle first, such as Steam").font(.callout).foregroundStyle(.secondary)
                 }
             } header: {
                 Text("Suggested Settings")

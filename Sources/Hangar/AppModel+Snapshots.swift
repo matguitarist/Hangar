@@ -16,19 +16,31 @@ extension AppModel {
         return runner.map { r in r.version.map { "\(r.name) \($0)" } ?? r.name }
     }
 
-    /// Saves the game's settings and bottle files. Returns nil (and logs why) when it can't.
+    /// Saves the game's settings and bottle files. Returns nil (and logs why) when it can't: a launch goes on without.
     @discardableResult
-    func takeSnapshot(_ id: String, reason: SettingsSnapshot.Reason, extraFiles: [String] = [], detail: String? = nil) -> SettingsSnapshot? {
+    func takeSnapshot(_ id: String, reason: SettingsSnapshot.Reason) -> SettingsSnapshot? {
         guard let game = game(id) else { return nil }
+        return try? saveSnapshot(game, reason: reason)
+    }
+
+    /// The same before a change, which stops when it throws. `keeping` is the snapshot about to be restored.
+    @discardableResult
+    func saveSnapshot(_ game: Game, reason: SettingsSnapshot.Reason, extraFiles: [String] = [], detail: String? = nil,
+                      keeping: SettingsSnapshot.ID? = nil) throws -> SettingsSnapshot {
         let bottle = game.runner == .crossOver ? game.bottle.map(bottleURL) : nil
         do {
-            let snapshot = try snapshots.take(game, bottle: bottle, extraFiles: extraFiles, reason: reason, detail: detail, runner: runnerVersion(game))
+            let snapshot = try snapshots.take(game, bottle: bottle, extraFiles: extraFiles, reason: reason, detail: detail,
+                                              runner: runnerVersion(game), keeping: keeping)
             snapshotGeneration += 1
             return snapshot
         } catch {
             log.post(.error, "Can't save a snapshot of \(game.title): \(error.localizedDescription)", source: "Snapshots")
-            return nil
+            throw error
         }
+    }
+
+    func noSnapshotReason(_ error: Error) -> String {
+        String(localized: "Hangar couldn't save a snapshot first, so it changed nothing. \(error.localizedDescription)")
     }
 
     func snapshotList(_ id: String) -> [SettingsSnapshot] {
@@ -50,20 +62,33 @@ extension AppModel {
     }
 
     /// Puts a game's settings and bottle files back. The current ones are saved first, so this can be undone.
-    func restore(_ snapshot: SettingsSnapshot) {
-        guard let game = game(snapshot.gameID) else { return }
-        if let bottle = game.bottle, bottleIsBusy(bottle) { return }
-        takeSnapshot(game.id, reason: .restore, extraFiles: snapshot.files.map(\.path))
+    /// False when it couldn't: an alert says why.
+    @discardableResult
+    func restore(_ snapshot: SettingsSnapshot) -> Bool {
+        guard let game = game(snapshot.gameID) else { return false }
+        let title = String(localized: "Hangar couldn't restore the snapshot of \(game.title)")
+        if game.runner == .crossOver, let bottle = snapshot.bottle ?? game.bottle, bottleIsBusyNow(bottle) {
+            problem = ActionProblem(title: title, reason: busyReason(bottle))
+            return false
+        }
+        defer { settingsGeneration += 1; snapshotGeneration += 1 }
+        do {
+            try saveSnapshot(game, reason: .restore, extraFiles: snapshot.files.map(\.path), keeping: snapshot.id)
+        } catch {
+            problem = ActionProblem(title: title, reason: noSnapshotReason(error))
+            return false
+        }
         let bottle = game.runner == .crossOver ? (snapshot.bottle ?? game.bottle).map(bottleURL) : nil
         do {
             let options = try snapshots.restore(snapshot, bottle: bottle)
             setOptions(game.id) { $0 = options }
             log.post(.info, "Restored \(game.title) to the snapshot of \(snapshot.date.formatted())", source: "Snapshots")
+            return true
         } catch {
+            problem = ActionProblem(title: title, reason: error.localizedDescription)
             log.post(.error, "Can't restore \(game.title): \(error.localizedDescription)", source: "Snapshots")
+            return false
         }
-        settingsGeneration += 1
-        snapshotGeneration += 1
     }
 }
 

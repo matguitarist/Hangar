@@ -54,6 +54,7 @@ struct BackupsSheet: View {
         }
         .frame(width: 480)
         .noInitialFocus()
+        .problemAlert()
         .onAppear { selection = list.first?.id }
         .confirmationDialog(String(localized: "Restore the saves from \(confirming?.date.formatted(date: .abbreviated, time: .shortened) ?? "")?"),
                             isPresented: Binding(get: { confirming != nil }, set: { if !$0 { confirming = nil } })) {

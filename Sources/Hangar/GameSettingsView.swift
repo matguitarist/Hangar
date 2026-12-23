@@ -198,7 +198,7 @@ private struct BottleSettingsSection: View {
         } header: {
             Text("Bottle \(bottle)")
         } footer: {
-            Text(busy ? String(localized: "Quit the games in this bottle to change its settings.")
+            Text(busy ? String(localized: "A game or another program, such as Steam, is open in this bottle. Quit it to change these settings.")
                       : String(localized: "These settings change the bottle \(bottle), for every game in it."))
                 .foregroundStyle(.secondary)
         }

@@ -2511,36 +2511,6 @@
         }
       }
     },
-    "Quit the games in the bottle %@ first.": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Quittez d’abord les jeux de la bouteille %@."
-          }
-        }
-      }
-    },
-    "Quit the games in this bottle first": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Quittez d’abord les jeux de cette bouteille"
-          }
-        }
-      }
-    },
-    "Quit the games in this bottle to change its settings.": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Quittez les jeux de cette bouteille pour changer ses réglages."
-          }
-        }
-      }
-    },
     "Rated in %@": {
       "localizations": {
         "fr": {
@@ -5257,6 +5227,166 @@
           "stringUnit": {
             "state": "translated",
             "value": "Continuer"
+          }
+        }
+      }
+    },
+    "Hangar can't read the bottle's file %@, so it left it alone.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hangar ne peut pas lire le fichier %@ de la bouteille et n’y a donc pas touché."
+          }
+        }
+      }
+    },
+    "Quit what is open in the bottle %@ first, such as Steam or a game.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quittez d’abord ce qui est ouvert dans la bouteille %@, comme Steam ou un jeu."
+          }
+        }
+      }
+    },
+    "Quit what is open in this bottle first, such as Steam": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quittez d’abord ce qui est ouvert dans cette bouteille, comme Steam"
+          }
+        }
+      }
+    },
+    "A game or another program, such as Steam, is open in this bottle. Quit it to change these settings.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un jeu ou un autre programme, comme Steam, est ouvert dans cette bouteille. Quittez-le pour changer ces réglages."
+          }
+        }
+      }
+    },
+    "Hangar couldn't change the settings of %@": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hangar n’a pas pu changer les réglages de %@"
+          }
+        }
+      }
+    },
+    "Hangar couldn't restore the snapshot of %@": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hangar n’a pas pu restaurer l’instantané de %@"
+          }
+        }
+      }
+    },
+    "Hangar couldn't save a snapshot first, so it changed nothing. %@": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hangar n’a pas pu enregistrer d’abord un instantané et n’a donc rien changé. %@"
+          }
+        }
+      }
+    },
+    "Hangar couldn't apply the recommended setup to %@": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hangar n’a pas pu appliquer la configuration recommandée à %@"
+          }
+        }
+      }
+    },
+    "%@ The bottle is as it was before.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ La bouteille est comme avant."
+          }
+        }
+      }
+    },
+    "%@ Some files changed: restore the newest snapshot in Settings › Snapshots.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ Certains fichiers ont changé : restaurez l’instantané le plus récent dans Réglages › Instantanés."
+          }
+        }
+      }
+    },
+    "Hangar couldn't back up the saves of %@": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hangar n’a pas pu sauvegarder les parties de %@"
+          }
+        }
+      }
+    },
+    "Hangar couldn't restore the saves of %@": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hangar n’a pas pu restaurer les parties de %@"
+          }
+        }
+      }
+    },
+    "Hangar couldn't back up the current saves first, so it changed nothing. %@": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hangar n’a pas pu sauvegarder d’abord les parties actuelles et n’a donc rien changé. %@"
+          }
+        }
+      }
+    },
+    "Quit the game first.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quittez d’abord le jeu."
+          }
+        }
+      }
+    },
+    "Hangar couldn't move the save backups": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hangar n’a pas pu déplacer les sauvegardes de parties"
+          }
+        }
+      }
+    },
+    "Put these settings back": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remettre ces réglages"
           }
         }
       }

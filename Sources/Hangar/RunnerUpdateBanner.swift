@@ -44,16 +44,14 @@ extension AppModel {
 
     /// Put Back My Settings: the snapshot's settings, after a snapshot of the bottle as the update left it.
     func putBack(_ drift: BottleDrift, in noticeID: String) {
-        guard !bottleIsBusy(drift.bottle), let index = runnerUpdates.firstIndex(where: { $0.id == noticeID }) else { return }
-        changeBottleSettings(drift.snapshot.gameID, to: drift.was)
+        guard let index = runnerUpdates.firstIndex(where: { $0.id == noticeID }), changeBottleSettings(drift.snapshot.gameID, to: drift.was) else { return }
         runnerUpdates[index].putBack.insert(drift.bottle)
         log.post(.info, "Put back the settings of the bottle \(drift.bottle)", source: "Runners")
     }
 
     /// Undo: the settings as the update left them.
     func undoPutBack(_ drift: BottleDrift, in noticeID: String) {
-        guard !bottleIsBusy(drift.bottle), let index = runnerUpdates.firstIndex(where: { $0.id == noticeID }) else { return }
-        changeBottleSettings(drift.snapshot.gameID, to: drift.now)
+        guard let index = runnerUpdates.firstIndex(where: { $0.id == noticeID }), changeBottleSettings(drift.snapshot.gameID, to: drift.now) else { return }
         runnerUpdates[index].putBack.remove(drift.bottle)
     }
 }
@@ -127,7 +125,8 @@ private struct DriftRow: View {
             } else {
                 Button("Put Back My Settings") { model.putBack(drift, in: notice.id) }
                     .disabled(model.bottleIsBusy(drift.bottle))
-                    .help(model.bottleIsBusy(drift.bottle) ? String(localized: "Quit the games in this bottle first")
+                    .followsOpenBottles()
+                    .help(model.bottleIsBusy(drift.bottle) ? String(localized: "Quit what is open in this bottle first, such as Steam")
                                                            : String(localized: "Go back to the settings from \(drift.snapshot.date.formatted(date: .abbreviated, time: .shortened))"))
             }
         }

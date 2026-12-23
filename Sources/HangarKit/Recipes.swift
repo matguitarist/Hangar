@@ -204,7 +204,7 @@ extension Recipe {
         let overrides = dllOverrides ?? [:]
         for file in ["user.reg", "system.reg"] where !(regs[file] ?? []).isEmpty || (file == "user.reg" && !overrides.isEmpty) {
             let url = bottle.appending(path: file)
-            var reg = (try? RegFile.read(url)) ?? RegFile(text: "WINE REGISTRY Version 2\n")
+            var reg = try RegFile.readToChange(url)
             if file == "user.reg" {
                 for (dll, mode) in overrides.sorted(by: { $0.key < $1.key }) { reg.setString(dll, mode, in: "Software\\Wine\\DllOverrides") }
             }

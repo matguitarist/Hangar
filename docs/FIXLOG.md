@@ -41,3 +41,26 @@ Rule: a lookup that can fail returns its failure; nil means only "there is none"
 ## 2026-12-22 Open Steam did nothing when it couldn't start
 Open Steam, on a game page and on the Health page, dropped both a missing CrossOver and a failed start with `try?`. It now shows an alert with the reason and writes it to the log.
 Rule: an action the person clicked never ends in `try?`; it works, or it says why.
+
+## 2026-12-22 Restoring the oldest backup deleted it
+Hangar copies the current saves before a restore, then keeps the last ten copies. With ten already there, that copy pushed out the oldest, which was the one being restored: the restore failed, the backup was gone, and only the log said so. Settings snapshots did the same past twenty. The backup or snapshot going back is now kept while room is made. `restoringTheOldestBackupKeepsIt` and `restoringTheOldestSnapshotKeepsIt` cover it.
+Rule: a cleanup that runs in the middle of an action never removes what the action is using.
+
+## 2026-12-22 Backups made in the same second changed places
+A backup's date is saved to the second, and the list sorted by it, so backups made within one second came back in any order: "the oldest" could be a newer one, and the cleanup could remove the wrong one. The list now sorts by folder name, which has the milliseconds. The self-test failed three of four runs in a row before the fix; `backupsInTheSameSecondKeepTheirOrder` covers it.
+Rule: sort by the most precise time there is; a self-test that fails now and then has found something.
+
+## 2026-12-22 A restore went on without a copy of the current saves
+When the copy made before a restore failed (a full disk), Hangar logged it and replaced the saves anyway. It now stops, changes nothing and says why. It also copies every save the backup replaces, even one PCGamingWiki doesn't list, and gets all files ready before it replaces the first. `aRestoreMissingAFileChangesNoSave` and the self-test cover it. Settings and recipes stop the same way without their snapshot.
+Rule: when a safety copy is promised, the change waits for it; no copy, no change.
+
+## 2026-12-22 A registry that couldn't be read was replaced by an empty one
+Changing High Resolution Mode or applying a recipe read `user.reg` with `try?` and started a new registry when that failed, then wrote it over the old one. A snapshot noted such a file as missing, so restoring it deleted the file. A new registry is now made only when the bottle has none; otherwise nothing is written. `aRegistryThatCantBeReadIsNeverReplaced` and `aSnapshotDoesntNoteAnUnreadableFileAsMissing` cover it.
+Rule: "can't read it" is not "it isn't there"; never write over a file that failed to read.
+
+## 2026-12-22 Settings changed while Steam was open didn't stay
+Hangar locked a bottle's settings only while one of its games ran. With Steam still open, Wine's server kept the old registry in memory and could write it over the change. Hangar now asks whether the server holds its lock file, in the bottle's `.wineserver` or in `/tmp/.wine-<user>`, and locks the settings, recipes and snapshots until everything in the bottle quits. `aBottleIsOpenWhileWinesServerHoldsItsLock` covers it with a sample lock; not yet tried with CrossOver itself.
+Rule: before changing files another program owns, ask whether that program is running, not only whether we started something.
+
+## 2026-12-22 A failed restore, recipe or settings change said nothing
+Each wrote its reason only in the log. They now show an alert, over the sheet when one is open, and the Back Up Saves shortcut gives the error instead of "the saves haven't changed".
