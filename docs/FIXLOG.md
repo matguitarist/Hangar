@@ -2,6 +2,13 @@
 
 One entry per bug fixed: what broke, why, and the rule it teaches.
 
+## 2026-12-24 The build could install an app with a broken signature
+
+Symptom: `./build.sh` said "installed … (signed: …)", but the app's signature didn't verify.
+Cause: the script took the first certificate listed, which can be listed and still not sign, and hid codesign's failure with `|| true`.
+Fix: `build.sh` tries each certificate on a small file and uses the first that signs, stops when compiling, signing or verifying fails, and replaces the installed app only after that.
+Rule: Never hide a signing failure. Verify the finished app before it replaces the one that works.
+
 ## 2026-11-23 Every game in the default bottle showed twice
 CrossOver keeps `Bottles/default`, a symlink to the default bottle. The bottle scan listed it as a bottle of its own, so each game in the bottle named Steam also showed under "default". The scan now skips symlinks in the bottle folder; the sample library has the same `default` link, and `findsSteamGamesAndProgramsInBottles` failed before the fix.
 Rule: when listing a folder of things, skip symlinks unless a link is a thing of its own; copy the real layout's links into the fixtures.
